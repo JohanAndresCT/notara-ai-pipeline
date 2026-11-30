@@ -264,6 +264,9 @@ class RecognizeInstrumentViewTests(TestCase):
                 response = self._post_file(PDF_MAGIC, name="score.pdf", content_type="application/pdf")
         self.assertEqual(response.status_code, 200)
         mock_rf.assert_called_once()
+        # Verify that the bytes passed to call_roboflow are JPEG (PDF was converted).
+        args, _ = mock_rf.call_args
+        self.assertEqual(args[0][:3], b"\xff\xd8\xff", "Expected JPEG bytes to be passed after PDF conversion")
 
     # CSRF enforced
     def test_requires_csrf(self):

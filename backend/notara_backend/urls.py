@@ -48,7 +48,6 @@ urlpatterns = [
     path("api/me/", current_user_view, name="current-user"),
     path("api/me/photo/", profile_photo_view, name="profile-photo"),
     path("api/me/password/", change_password_view, name="change-password"),
-    path("api/scores/recognize-instrument/", recognize_instrument_view, name="recognize-instrument-nv1"),
     path("api/scores/", scores_view, name="scores"),
     path("api/scores/<int:score_id>/", score_detail_view, name="score-detail"),
     path(

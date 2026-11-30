@@ -165,9 +165,11 @@ def call_roboflow(image_bytes: bytes) -> dict:
         timeout = getattr(settings, "ROBOFLOW_TIMEOUT_SECONDS", 10)
         response = requests.post(
             url,
-            params={"api_key": api_key},
             data=b64_image,
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Authorization": f"Bearer {api_key}",
+            },
             timeout=timeout,
         )
     except requests.Timeout:
