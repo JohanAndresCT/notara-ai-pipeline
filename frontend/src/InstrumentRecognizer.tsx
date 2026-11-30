@@ -6,13 +6,19 @@ const MAX_BYTES = 10 * 1024 * 1024;
 
 type Props = {
   onInstrument: (instrument: string) => void;
+  onLoadingChange?: (loading: boolean) => void;
   disabled?: boolean;
 };
 
-export default function InstrumentRecognizer({ onInstrument, disabled }: Props) {
+export default function InstrumentRecognizer({ onInstrument, onLoadingChange, disabled }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
+
+  function setLoadingState(value: boolean) {
+    setLoading(value);
+    onLoadingChange?.(value);
+  }
 
   async function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -32,7 +38,7 @@ export default function InstrumentRecognizer({ onInstrument, disabled }: Props) 
       return;
     }
 
-    setLoading(true);
+    setLoadingState(true);
     try {
       const { instrument } = await recognizeInstrument(file);
       if (instrument !== null) {
@@ -44,7 +50,7 @@ export default function InstrumentRecognizer({ onInstrument, disabled }: Props) 
     } catch {
       setStatusMsg("El análisis no está disponible en este momento. Selecciona el instrumento manualmente");
     } finally {
-      setLoading(false);
+      setLoadingState(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   }

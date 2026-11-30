@@ -283,4 +283,4 @@ class RecognizeInstrumentViewTests(TestCase):
             HTTP_X_CSRFTOKEN=self.csrf_token,
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["code"], "INVALID_FILE_TYPE")
+        self.assertEqual(response.json()["code"], "FILE_MISSING")

@@ -452,7 +452,7 @@ def recognize_instrument_view(request):
     except (RequestDataTooBig, MultiPartParserError):
         return error_response("FILE_TOO_LARGE", "El archivo supera el tamaño máximo.", 400)
     if uploaded is None:
-        return error_response("INVALID_FILE_TYPE", "Envía un archivo de imagen o PDF.", 400)
+        return error_response("FILE_MISSING", "Envía un archivo de imagen o PDF.", 400)
     try:
         image_bytes, _mime = validate_file(uploaded)
     except ValueError as exc:

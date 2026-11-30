@@ -13,11 +13,12 @@ export default function ScoreCreatePage() {
   const [format, setFormat] = useState<PublishedScore["format"]>("TEXT");
   const [content, setContent] = useState("");
   const [title, setTitle] = useState("");
+  const [instrument, setInstrument] = useState("");
+  const [recognizing, setRecognizing] = useState(false);
   const [errors, setErrors] = useState(emptyErrors);
   const [formError, setFormError] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
-  const instrumentRef = useRef<HTMLSelectElement>(null);
 
   function insertAbc(text: string) {
     setContent(text);
@@ -47,7 +48,7 @@ export default function ScoreCreatePage() {
     const data = new FormData(event.currentTarget);
     const values = {
       title: String(data.get("title") ?? "").trim(),
-      instrument: String(data.get("instrument") ?? "").trim(),
+      instrument: instrument.trim(),
       description: String(data.get("description") ?? "").trim(),
       format,
       content: String(data.get("content") ?? ""),
@@ -91,12 +92,13 @@ export default function ScoreCreatePage() {
           <p className="form-lead">Añade algunos datos para que otros músicos la encuentren.</p>
           <div className="form-row">
             <div className={`field ${errors.title ? "has-error" : ""}`}><label htmlFor="score-title">Título <b>*</b></label><div className="input-wrap"><input id="score-title" name="title" placeholder="p. ej., Mañana en Sol" required value={title} onChange={(event) => setTitle(event.target.value)} aria-invalid={Boolean(errors.title)} /></div>{errors.title?.length ? <FieldError text={errors.title[0]} /> : null}</div>
-            <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="score-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="score-instrument" name="instrument" ref={instrumentRef} defaultValue="" required aria-invalid={Boolean(errors.instrument)}><option value="" disabled>Selecciona un instrumento</option>{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <FieldError text={errors.instrument[0]} /> : null}</div>
+            <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="score-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="score-instrument" name="instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} required aria-invalid={Boolean(errors.instrument)}><option value="" disabled>Selecciona un instrumento</option>{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <FieldError text={errors.instrument[0]} /> : null}</div>
           </div>
           <InstrumentRecognizer
-            onInstrument={(instrument) => {
-              if (instrumentRef.current) instrumentRef.current.value = instrument;
+            onInstrument={(detected) => {
+              setInstrument(detected);
             }}
+            onLoadingChange={setRecognizing}
             disabled={isPublishing}
           />
           <div className={`field ${errors.description ? "has-error" : ""}`}><label htmlFor="score-description">Descripción <b>*</b></label><div className="input-wrap"><input id="score-description" name="description" placeholder="¿Qué inspiró esta partitura?" required aria-invalid={Boolean(errors.description)} /></div>{errors.description?.length ? <FieldError text={errors.description[0]} /> : null}</div>
@@ -118,7 +120,7 @@ export default function ScoreCreatePage() {
             {errors.content?.length ? <FieldError id="score-content-error" text={errors.content[0]} /> : null}
           </div>
           {formError ? <p className="form-error" role="alert">{formError}</p> : null}
-          <div className="form-actions"><a className="button secondary" href="/">Cancelar</a><button className="button primary" type="submit" disabled={isPublishing}>{isPublishing ? "Publicando..." : <>Crear partitura <Icon name="arrowRight" size={16} /></>}</button></div>
+          <div className="form-actions"><a className="button secondary" href="/">Cancelar</a><button className="button primary" type="submit" disabled={isPublishing || recognizing}>{isPublishing ? "Publicando..." : <>Crear partitura <Icon name="arrowRight" size={16} /></>}</button></div>
         </section>
         <aside className="editor-aside">
           <section className="tip-card"><span aria-hidden="true"><Icon name="sparkles" size={20} /></span><div><strong>Una pequeña idea puede llegar lejos.</strong><p>Comparte una melodía, un ejercicio o un boceto. Tu partitura puede inspirar a alguien.</p></div></section>

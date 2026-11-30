@@ -23,6 +23,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [recognizing, setRecognizing] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -106,6 +107,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
           </div>
           <InstrumentRecognizer
             onInstrument={(instrument) => setValues({ ...values, instrument })}
+            onLoadingChange={setRecognizing}
             disabled={saving}
           />
           <div className={`field ${errors.description ? "has-error" : ""}`}><label htmlFor="edit-description">Descripción <b>*</b></label><div className="input-wrap"><input id="edit-description" value={values.description} onChange={(event) => setValues({ ...values, description: event.target.value })} required /></div>{errors.description?.length ? <span className="field-error">{errors.description[0]}</span> : null}</div>
@@ -127,7 +129,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
             {errors.content?.length ? <span className="field-error" id="edit-content-error">{errors.content[0]}</span> : null}
           </div>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
-          <div className="form-actions"><a className="button secondary" href={`/scores/${scoreId}`}>Cancelar</a><button className="button primary" type="submit" disabled={saving}>{saving ? "Guardando..." : <>Guardar cambios <Icon name="arrowRight" size={16} /></>}</button></div>
+          <div className="form-actions"><a className="button secondary" href={`/scores/${scoreId}`}>Cancelar</a><button className="button primary" type="submit" disabled={saving || recognizing}>{saving ? "Guardando..." : <>Guardar cambios <Icon name="arrowRight" size={16} /></>}</button></div>
         </section>
         <aside className="editor-aside">
           <section className="tip-card"><span aria-hidden="true"><Icon name="sparkles" size={20} /></span><div><strong>Tu partitura, mejorada.</strong><p>Actualiza los datos para que otros músicos la encuentren y entiendan tu idea.</p></div></section>
