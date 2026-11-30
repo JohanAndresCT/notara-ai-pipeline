@@ -15,6 +15,7 @@ from scores.views import (
     comment_audio_view,
     comment_create_view,
     comment_delete_view,
+    recognize_instrument_view,
     score_comment_detail_view,
     score_comments_view,
     score_detail_view,
@@ -47,6 +48,7 @@ urlpatterns = [
     path("api/me/", current_user_view, name="current-user"),
     path("api/me/photo/", profile_photo_view, name="profile-photo"),
     path("api/me/password/", change_password_view, name="change-password"),
+    path("api/scores/recognize-instrument/", recognize_instrument_view, name="recognize-instrument-nv1"),
     path("api/scores/", scores_view, name="scores"),
     path("api/scores/<int:score_id>/", score_detail_view, name="score-detail"),
     path(
@@ -69,6 +71,7 @@ urlpatterns = [
     path("api/v1/me/photo/", profile_photo_view, name="profile-photo-v1"),
     path("api/v1/me/password/", change_password_view, name="change-password-v1"),
     path("api/v1/scores/", scores_view, name="scores-v1"),
+    path("api/v1/scores/recognize-instrument/", recognize_instrument_view, name="recognize-instrument"),
     path("api/v1/scores/<int:score_id>/", score_detail_view, name="score-detail-v1"),
     path(
         "api/v1/scores/<int:score_id>/reactions/",

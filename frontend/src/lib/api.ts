@@ -605,3 +605,30 @@ export async function askTutor(scoreId: number, question: string) {
   const result = await tutorRequest<{ answer: string }>(`/api/v1/scores/${scoreId}/tutor/ask/`, { question });
   return result.answer;
 }
+
+// HU27 — instrument recognition from score image or PDF (Roboflow, never stored).
+export async function recognizeInstrument(file: File): Promise<{ instrument: string | null }> {
+  let csrfToken: string;
+  try {
+    csrfToken = await getCsrfToken();
+  } catch {
+    return { instrument: null };
+  }
+  const body = new FormData();
+  body.append("file", file);
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/scores/recognize-instrument/", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": csrfToken },
+      body,
+    });
+  } catch {
+    return { instrument: null };
+  }
+  if (!response.ok) return { instrument: null };
+  const payload = (await response.json().catch(() => ({}))) as { instrument?: string | null };
+  return { instrument: payload.instrument ?? null };
+}
+

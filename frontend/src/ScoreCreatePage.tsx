@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import AbcFileLoader from "./AbcFileLoader";
 import DictationPanel from "./DictationPanel";
+import InstrumentRecognizer from "./InstrumentRecognizer";
 import { instrumentOptions, publishScore, type DictationResult, type PublishedScore } from "./lib/api";
 import { dictationBlockReason, mergeDictation } from "./lib/dictationMerge";
 import Icon from "./Icon";
@@ -16,6 +17,7 @@ export default function ScoreCreatePage() {
   const [formError, setFormError] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
+  const instrumentRef = useRef<HTMLSelectElement>(null);
 
   function insertAbc(text: string) {
     setContent(text);
@@ -89,8 +91,14 @@ export default function ScoreCreatePage() {
           <p className="form-lead">Añade algunos datos para que otros músicos la encuentren.</p>
           <div className="form-row">
             <div className={`field ${errors.title ? "has-error" : ""}`}><label htmlFor="score-title">Título <b>*</b></label><div className="input-wrap"><input id="score-title" name="title" placeholder="p. ej., Mañana en Sol" required value={title} onChange={(event) => setTitle(event.target.value)} aria-invalid={Boolean(errors.title)} /></div>{errors.title?.length ? <FieldError text={errors.title[0]} /> : null}</div>
-            <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="score-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="score-instrument" name="instrument" defaultValue="" required aria-invalid={Boolean(errors.instrument)}><option value="" disabled>Selecciona un instrumento</option>{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <FieldError text={errors.instrument[0]} /> : null}</div>
+            <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="score-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="score-instrument" name="instrument" ref={instrumentRef} defaultValue="" required aria-invalid={Boolean(errors.instrument)}><option value="" disabled>Selecciona un instrumento</option>{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <FieldError text={errors.instrument[0]} /> : null}</div>
           </div>
+          <InstrumentRecognizer
+            onInstrument={(instrument) => {
+              if (instrumentRef.current) instrumentRef.current.value = instrument;
+            }}
+            disabled={isPublishing}
+          />
           <div className={`field ${errors.description ? "has-error" : ""}`}><label htmlFor="score-description">Descripción <b>*</b></label><div className="input-wrap"><input id="score-description" name="description" placeholder="¿Qué inspiró esta partitura?" required aria-invalid={Boolean(errors.description)} /></div>{errors.description?.length ? <FieldError text={errors.description[0]} /> : null}</div>
           <div className="format-picker">
             <label>Formato de partitura <b>*</b></label>

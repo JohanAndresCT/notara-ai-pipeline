@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import AbcFileLoader from "./AbcFileLoader";
 import DictationPanel from "./DictationPanel";
+import InstrumentRecognizer from "./InstrumentRecognizer";
 import { getScore, instrumentOptions, updateScore, type DictationResult, type PublishedScore } from "./lib/api";
 import { dictationBlockReason, mergeDictation } from "./lib/dictationMerge";
 import Icon from "./Icon";
@@ -103,6 +104,10 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
             <div className={`field ${errors.title ? "has-error" : ""}`}><label htmlFor="edit-title">Título <b>*</b></label><div className="input-wrap"><input id="edit-title" value={values.title} onChange={(event) => setValues({ ...values, title: event.target.value })} required /></div>{errors.title?.length ? <span className="field-error">{errors.title[0]}</span> : null}</div>
             <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="edit-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="edit-instrument" value={values.instrument} onChange={(event) => setValues({ ...values, instrument: event.target.value })} required>{(instrumentOptions as readonly string[]).includes(values.instrument) ? null : <option value={values.instrument}>{values.instrument}</option>}{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <span className="field-error">{errors.instrument[0]}</span> : null}</div>
           </div>
+          <InstrumentRecognizer
+            onInstrument={(instrument) => setValues({ ...values, instrument })}
+            disabled={saving}
+          />
           <div className={`field ${errors.description ? "has-error" : ""}`}><label htmlFor="edit-description">Descripción <b>*</b></label><div className="input-wrap"><input id="edit-description" value={values.description} onChange={(event) => setValues({ ...values, description: event.target.value })} required /></div>{errors.description?.length ? <span className="field-error">{errors.description[0]}</span> : null}</div>
           <div className="format-picker">
             <label>Formato de partitura <b>*</b></label>
