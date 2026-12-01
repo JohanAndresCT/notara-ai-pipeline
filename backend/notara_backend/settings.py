@@ -236,8 +236,4 @@ REST_FRAMEWORK = {
     ],
 }
 
-# HU27: Roboflow instrument recognition from score image/PDF.
-ROBOFLOW_API_KEY = os.environ.get("ROBOFLOW_API_KEY", "")
-ROBOFLOW_MODEL_ID = os.environ.get("ROBOFLOW_MODEL_ID", "instrument-classification/1")
-ROBOFLOW_TIMEOUT_SECONDS = int(os.environ.get("ROBOFLOW_TIMEOUT_SECONDS", "10"))
 
