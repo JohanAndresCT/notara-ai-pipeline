@@ -606,13 +606,27 @@ export async function askTutor(scoreId: number, question: string) {
   return result.answer;
 }
 
-// HU27 — instrument recognition from score image or PDF (Roboflow, never stored).
-export async function recognizeInstrument(file: File): Promise<{ instrument: string | null }> {
+// HU27 / HU28 — instrument recognition and metadata extraction from score image or PDF.
+export interface ScoreMetadata {
+  instrument: string | null;
+  title: string | null;
+  composer: string | null;
+  time_signature: string | null;
+  clef: string | null;
+  tempo: string | null;
+}
+
+const NULL_METADATA: ScoreMetadata = {
+  instrument: null, title: null, composer: null,
+  time_signature: null, clef: null, tempo: null,
+};
+
+export async function recognizeInstrument(file: File): Promise<ScoreMetadata> {
   let csrfToken: string;
   try {
     csrfToken = await getCsrfToken();
   } catch {
-    return { instrument: null };
+    return NULL_METADATA;
   }
   const body = new FormData();
   body.append("file", file);
@@ -625,10 +639,17 @@ export async function recognizeInstrument(file: File): Promise<{ instrument: str
       body,
     });
   } catch {
-    return { instrument: null };
+    return NULL_METADATA;
   }
-  if (!response.ok) return { instrument: null };
-  const payload = (await response.json().catch(() => ({}))) as { instrument?: string | null };
-  return { instrument: payload.instrument ?? null };
+  if (!response.ok) return NULL_METADATA;
+  const payload = (await response.json().catch(() => ({}))) as Partial<ScoreMetadata>;
+  return {
+    instrument:     payload.instrument     ?? null,
+    title:          payload.title          ?? null,
+    composer:       payload.composer       ?? null,
+    time_signature: payload.time_signature ?? null,
+    clef:           payload.clef           ?? null,
+    tempo:          payload.tempo          ?? null,
+  };
 }
 

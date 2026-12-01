@@ -106,7 +106,16 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
             <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="edit-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="edit-instrument" value={values.instrument} onChange={(event) => setValues({ ...values, instrument: event.target.value })} required>{(instrumentOptions as readonly string[]).includes(values.instrument) ? null : <option value={values.instrument}>{values.instrument}</option>}{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <span className="field-error">{errors.instrument[0]}</span> : null}</div>
           </div>
           <InstrumentRecognizer
-            onInstrument={(instrument) => setValues({ ...values, instrument })}
+            onInstrument={(instrument) => setValues((v) => ({ ...v, instrument }))}
+            onMetadataChange={(meta) => {
+              setValues((v) => ({
+                ...v,
+                ...(meta.instrument !== null ? { instrument: meta.instrument } : {}),
+                // Apply title only when the field is currently empty (AC-103).
+                ...(meta.title !== null && !v.title.trim() ? { title: meta.title } : {}),
+                // composer, time_signature, clef, tempo: no form fields — skipped (Q-033/Q-034).
+              }));
+            }}
             onLoadingChange={setRecognizing}
             disabled={saving}
           />

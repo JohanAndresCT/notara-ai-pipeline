@@ -1,16 +1,17 @@
 import { useRef, useState } from "react";
-import { recognizeInstrument } from "./lib/api";
+import { recognizeInstrument, type ScoreMetadata } from "./lib/api";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 const MAX_BYTES = 10 * 1024 * 1024;
 
 type Props = {
   onInstrument: (instrument: string) => void;
+  onMetadataChange?: (metadata: ScoreMetadata) => void;
   onLoadingChange?: (loading: boolean) => void;
   disabled?: boolean;
 };
 
-export default function InstrumentRecognizer({ onInstrument, onLoadingChange, disabled }: Props) {
+export default function InstrumentRecognizer({ onInstrument, onMetadataChange, onLoadingChange, disabled }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
@@ -40,15 +41,32 @@ export default function InstrumentRecognizer({ onInstrument, onLoadingChange, di
 
     setLoadingState(true);
     try {
-      const { instrument } = await recognizeInstrument(file);
-      if (instrument !== null) {
-        onInstrument(instrument);
-        setStatusMsg("Instrumento identificado: " + instrument);
+      const metadata = await recognizeInstrument(file);
+
+      // Build the summary string from non-null fields (AC-104: skip null fields).
+      const FIELD_LABELS: [keyof ScoreMetadata, string][] = [
+        ["instrument",     "Instrumento"],
+        ["title",          "Título"],
+        ["time_signature", "Compás"],
+        ["clef",           "Clave"],
+        ["tempo",          "Tempo"],
+        // composer is intentionally omitted from the summary (no form field)
+      ];
+      const parts = FIELD_LABELS
+        .filter(([key]) => metadata[key] !== null)
+        .map(([key, label]) => `${label}: ${metadata[key]}`);
+
+      if (parts.length > 0) {
+        onMetadataChange?.(metadata);
+        if (metadata.instrument !== null) {
+          onInstrument(metadata.instrument);
+        }
+        setStatusMsg("Datos identificados: " + parts.join(" · "));
       } else {
-        setStatusMsg("No se pudo identificar el instrumento. Por favor selecciónalo manualmente");
+        setStatusMsg("No se pudo identificar ningún dato. Por favor complétalos manualmente.");
       }
     } catch {
-      setStatusMsg("El análisis no está disponible en este momento. Selecciona el instrumento manualmente");
+      setStatusMsg("El análisis no está disponible en este momento. Completa los campos manualmente.");
     } finally {
       setLoadingState(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -78,7 +96,7 @@ export default function InstrumentRecognizer({ onInstrument, onLoadingChange, di
         </p>
       )}
       {statusMsg && !loading && (
-        <p className="text-sm mt-2" style={{ fontSize: "0.85rem", color: statusMsg.startsWith("Instrumento") ? "var(--brand)" : "var(--red)" }}>
+        <p className="text-sm mt-2" style={{ fontSize: "0.85rem", color: statusMsg.startsWith("Datos") ? "var(--brand)" : "var(--red)" }}>
           {statusMsg}
         </p>
       )}

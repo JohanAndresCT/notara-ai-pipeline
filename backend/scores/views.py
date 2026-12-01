@@ -460,7 +460,14 @@ def recognize_instrument_view(request):
             return error_response("FILE_TOO_LARGE", "El archivo supera los 10 MB.", 400)
         return error_response("INVALID_FILE_TYPE", "Tipo de archivo no permitido.", 400)
     try:
-        instrument = call_gemini_vision(image_bytes)
+        metadata = call_gemini_vision(image_bytes)
     except RuntimeError:
         return error_response("AI_SERVICE_UNAVAILABLE", "El servicio de análisis no está disponible.", 503)
-    return JsonResponse({"instrument": instrument})
+    return JsonResponse({
+        "instrument":     metadata["instrument"],
+        "title":          metadata["title"],
+        "composer":       metadata["composer"],
+        "time_signature": metadata["time_signature"],
+        "clef":           metadata["clef"],
+        "tempo":          metadata["tempo"],
+    })

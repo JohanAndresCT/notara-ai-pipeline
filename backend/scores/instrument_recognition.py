@@ -136,7 +136,11 @@ def validate_file(file_obj) -> tuple[bytes, str]:
 
     # PDF → JPEG conversion.
     if file_type == "pdf":
-        pages = convert_from_bytes(data, first_page=1, last_page=1, fmt="jpeg")
+        poppler_path = getattr(settings, "POPPLER_PATH", None) or os.getenv("POPPLER_PATH") or None
+        kwargs = {"first_page": 1, "last_page": 1, "fmt": "jpeg"}
+        if poppler_path:
+            kwargs["poppler_path"] = poppler_path
+        pages = convert_from_bytes(data, **kwargs)
         buf = io.BytesIO()
         pages[0].save(buf, format="JPEG")
         image_bytes = buf.getvalue()
@@ -156,22 +160,37 @@ _GEMINI_API_URL = (
 
 _SYSTEM_PROMPT = (
     "Eres un experto en lectura de partituras musicales. "
-    "Observa la imagen de la partitura y determina para qué instrumento está escrita, "
-    "basándote en la clave, el rango de notas, las indicaciones de transposición y "
-    "cualquier texto presente. "
-    "Responde SOLO con el nombre del instrumento en inglés o español, en minúsculas. "
-    "Valores válidos: piano, guitar, violin, flute, trumpet, saxophone, guitarra, violín, "
-    "flauta, trompeta, saxofón. "
-    'Si no puedes determinarlo con certeza, responde {"instrument": "unknown"}.'
+    "Analiza la imagen de la partitura y extrae la siguiente información:\n"
+    "- instrument: el instrumento para el que está escrita (en inglés o español, "
+    "minúsculas). Valores: piano, guitar, violin, flute, trumpet, saxophone, "
+    "guitarra, violín, flauta, trompeta, saxofón. Si no puedes determinarlo, "
+    "responde null.\n"
+    "- title: el título de la obra si aparece en la partitura. Si no aparece, null.\n"
+    "- composer: el nombre del compositor si aparece. Si no aparece, null.\n"
+    "- time_signature: el compás en formato 'numerador/denominador' (ej. '4/4', "
+    "'3/4', '6/8'). Si no puedes leerlo, null.\n"
+    "- clef: la clave en español (ej. 'Sol', 'Fa', 'Do'). Si no puedes leerla, null.\n"
+    "- tempo: la indicación de tempo tal como aparece (ej. 'Allegro', '♩=120', "
+    "'Andante'). Si no aparece, null.\n"
+    "Responde SOLO con el JSON pedido. Para cualquier campo no determinable "
+    "con certeza, usa null."
 )
 
 
-def call_gemini_vision(image_bytes: bytes) -> str | None:
-    """Send a score image to Gemini Vision and return the mapped Notara scoreName.
+_NULL_METADATA: dict = {
+    "instrument": None, "title": None, "composer": None,
+    "time_signature": None, "clef": None, "tempo": None,
+}
 
-    Returns the display name from INSTRUMENT_MAP (e.g. "Violín"), or None when
-    Gemini returns "unknown", the label is not in INSTRUMENT_MAP, or confidence
-    is present and below CONFIDENCE_THRESHOLD.
+
+def call_gemini_vision(image_bytes: bytes) -> dict:
+    """Send a score image to Gemini Vision and return a metadata dict.
+
+    Returns a dict with keys: instrument, title, composer, time_signature,
+    clef, tempo (all str | None).
+    - instrument is mapped through INSTRUMENT_MAP (e.g. "violin" → "Violín"),
+      or None when unknown/unmapped/low-confidence.
+    - Other fields are returned as-is (stripped) if non-empty; otherwise None.
 
     Raises:
         RuntimeError("timeout") on HTTPError, URLError, TimeoutError, or OSError.
@@ -185,13 +204,18 @@ def call_gemini_vision(image_bytes: bytes) -> str | None:
         ]}],
         "generationConfig": {
             "temperature": 0,
-            "maxOutputTokens": 64,
+            "maxOutputTokens": 512,
             "responseMimeType": "application/json",
+            "thinkingConfig": {"thinkingBudget": 0},
             "responseSchema": {
                 "type": "OBJECT",
                 "properties": {
-                    "instrument": {"type": "STRING"},
-                    "confidence": {"type": "NUMBER"},
+                    "instrument":     {"type": "STRING"},
+                    "title":          {"type": "STRING"},
+                    "composer":       {"type": "STRING"},
+                    "time_signature": {"type": "STRING"},
+                    "clef":           {"type": "STRING"},
+                    "tempo":          {"type": "STRING"},
                 },
                 "required": ["instrument"],
             },
@@ -209,21 +233,39 @@ def call_gemini_vision(image_bytes: bytes) -> str | None:
     try:
         with urllib.request.urlopen(req, timeout=settings.GEMINI_TIMEOUT_SECONDS) as resp:
             payload = json.load(resp)
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
+    except urllib.error.HTTPError as exc:
+        body_text = exc.read().decode("utf-8", errors="replace")
+        logger.error("Gemini HTTP %s: %s", exc.code, body_text)
+        raise RuntimeError("timeout")
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        logger.error("Gemini connection error: %s", exc)
         raise RuntimeError("timeout")
 
     try:
         raw = payload["candidates"][0]["content"]["parts"][0]["text"]
         answer = json.loads(raw)
     except (KeyError, IndexError, TypeError, ValueError):
-        return None
+        logger.error("Gemini unexpected response: %s", payload)
+        return _NULL_METADATA
 
-    label = str(answer.get("instrument", "")).lower().strip()
-    if not label or label == "unknown":
-        return None
+    logger.info("Gemini answer: %s", answer)
+    label = str(answer.get("instrument") or "").lower().strip()
+    mapped_instrument: str | None = None
+    if label and label != "null" and label != "unknown":
+        confidence = answer.get("confidence")
+        if confidence is None or float(confidence) >= CONFIDENCE_THRESHOLD:
+            mapped_instrument = INSTRUMENT_MAP.get(label)
 
-    confidence = answer.get("confidence")
-    if confidence is not None and float(confidence) < CONFIDENCE_THRESHOLD:
-        return None
+    def _clean(val: object) -> str | None:
+        if val is None or str(val).strip().lower() in ("null", "none", ""):
+            return None
+        return str(val).strip()
 
-    return INSTRUMENT_MAP.get(label)
+    return {
+        "instrument":     mapped_instrument,
+        "title":          _clean(answer.get("title")),
+        "composer":       _clean(answer.get("composer")),
+        "time_signature": _clean(answer.get("time_signature")),
+        "clef":           _clean(answer.get("clef")),
+        "tempo":          _clean(answer.get("tempo")),
+    }

@@ -95,8 +95,12 @@ export default function ScoreCreatePage() {
             <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="score-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="score-instrument" name="instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} required aria-invalid={Boolean(errors.instrument)}><option value="" disabled>Selecciona un instrumento</option>{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <FieldError text={errors.instrument[0]} /> : null}</div>
           </div>
           <InstrumentRecognizer
-            onInstrument={(detected) => {
-              setInstrument(detected);
+            onInstrument={(detected) => setInstrument(detected)}
+            onMetadataChange={(meta) => {
+              if (meta.instrument !== null) setInstrument(meta.instrument);
+              // Apply title only when the field is currently empty (AC-103, do not overwrite user input).
+              if (meta.title !== null && !title.trim()) setTitle(meta.title);
+              // composer, time_signature, clef, tempo: no form fields — skipped (Q-033/Q-034).
             }}
             onLoadingChange={setRecognizing}
             disabled={isPublishing}

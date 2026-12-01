@@ -1,4 +1,4 @@
-"""Tests for HU27: instrument recognition from score image/PDF (Gemini Vision)."""
+"""Tests for HU27/HU28: instrument recognition and metadata extraction from score image/PDF."""
 import io
 import json
 import logging
@@ -99,12 +99,24 @@ class CallGeminiVisionTests(TestCase):
 
     @patch("scores.instrument_recognition.urllib.request.urlopen")
     def test_success_known_instrument(self, mock_urlopen):
-        payload = self._gemini_payload({"instrument": "violin"})
+        payload = self._gemini_payload({
+            "instrument": "violin",
+            "title": "Sonata",
+            "composer": "Bach",
+            "time_signature": "4/4",
+            "clef": "Sol",
+            "tempo": "Allegro",
+        })
         mock_urlopen.return_value.__enter__ = lambda s: mock_urlopen.return_value
         mock_urlopen.return_value.__exit__ = MagicMock(return_value=False)
         with patch("scores.instrument_recognition.json.load", return_value=payload):
             result = call_gemini_vision(b"\xff\xd8\xff\x00" * 10)
-        self.assertEqual(result, "Violín")
+        self.assertEqual(result["instrument"], "Violín")
+        self.assertEqual(result["title"], "Sonata")
+        self.assertEqual(result["composer"], "Bach")
+        self.assertEqual(result["time_signature"], "4/4")
+        self.assertEqual(result["clef"], "Sol")
+        self.assertEqual(result["tempo"], "Allegro")
 
     @patch("scores.instrument_recognition.urllib.request.urlopen")
     def test_unknown_instrument_returns_none(self, mock_urlopen):
@@ -113,7 +125,9 @@ class CallGeminiVisionTests(TestCase):
         mock_urlopen.return_value.__exit__ = MagicMock(return_value=False)
         with patch("scores.instrument_recognition.json.load", return_value=payload):
             result = call_gemini_vision(b"\xff\xd8\xff\x00" * 10)
-        self.assertIsNone(result)
+        self.assertIsNone(result["instrument"])
+        for key in ("title", "composer", "time_signature", "clef", "tempo"):
+            self.assertIsNone(result[key])
 
     @patch("scores.instrument_recognition.urllib.request.urlopen")
     def test_unmapped_instrument_returns_none(self, mock_urlopen):
@@ -122,7 +136,9 @@ class CallGeminiVisionTests(TestCase):
         mock_urlopen.return_value.__exit__ = MagicMock(return_value=False)
         with patch("scores.instrument_recognition.json.load", return_value=payload):
             result = call_gemini_vision(b"\xff\xd8\xff\x00" * 10)
-        self.assertIsNone(result)
+        self.assertIsNone(result["instrument"])
+        for key in ("title", "composer", "time_signature", "clef", "tempo"):
+            self.assertIsNone(result[key])
 
     @patch("scores.instrument_recognition.urllib.request.urlopen")
     def test_low_confidence_returns_none(self, mock_urlopen):
@@ -131,7 +147,9 @@ class CallGeminiVisionTests(TestCase):
         mock_urlopen.return_value.__exit__ = MagicMock(return_value=False)
         with patch("scores.instrument_recognition.json.load", return_value=payload):
             result = call_gemini_vision(b"\xff\xd8\xff\x00" * 10)
-        self.assertIsNone(result)
+        self.assertIsNone(result["instrument"])
+        for key in ("title", "composer", "time_signature", "clef", "tempo"):
+            self.assertIsNone(result[key])
 
     @patch("scores.instrument_recognition.urllib.request.urlopen",
            side_effect=urllib.error.URLError("timed out"))
@@ -155,10 +173,6 @@ class CallGeminiVisionTests(TestCase):
         """GEMINI_API_KEY must not appear in any log record emitted by call_gemini_vision."""
         api_key = "test-gemini-key"
         log_records = []
-        # Attempt to capture log records. assertLogs raises AssertionError when
-        # no records are emitted at all — that outcome is fine (key not logged).
-        # We must not catch AssertionError from the key-content check that runs
-        # unconditionally below, so we separate the two concerns.
         no_logs_emitted = False
         try:
             with self.assertLogs("scores.instrument_recognition", level="DEBUG") as log_ctx:
@@ -166,17 +180,77 @@ class CallGeminiVisionTests(TestCase):
                     call_gemini_vision(b"\xff\xd8\xff\x00" * 10)
             log_records = log_ctx.output
         except AssertionError:
-            # assertLogs raises when no records were emitted. That is acceptable —
-            # it means nothing was logged, so the key could not have appeared.
             no_logs_emitted = True
         if not no_logs_emitted:
             for record in log_records:
                 self.assertNotIn(api_key, record)
 
+    @patch("scores.instrument_recognition.urllib.request.urlopen")
+    def test_full_metadata_returned(self, mock_urlopen):
+        """All six fields populated by Gemini are returned in the dict."""
+        payload = self._gemini_payload({
+            "instrument": "piano",
+            "title": "Für Elise",
+            "composer": "Beethoven",
+            "time_signature": "3/8",
+            "clef": "Sol",
+            "tempo": "Poco moto",
+        })
+        mock_urlopen.return_value.__enter__ = lambda s: mock_urlopen.return_value
+        mock_urlopen.return_value.__exit__ = MagicMock(return_value=False)
+        with patch("scores.instrument_recognition.json.load", return_value=payload):
+            result = call_gemini_vision(b"\xff\xd8\xff\x00" * 10)
+        self.assertEqual(result["instrument"], "Piano")
+        self.assertEqual(result["title"], "Für Elise")
+        self.assertEqual(result["composer"], "Beethoven")
+        self.assertEqual(result["time_signature"], "3/8")
+        self.assertEqual(result["clef"], "Sol")
+        self.assertEqual(result["tempo"], "Poco moto")
+
+    @patch("scores.instrument_recognition.urllib.request.urlopen")
+    def test_partial_fill_some_fields_null(self, mock_urlopen):
+        """Fields absent/null from Gemini response come back as None; others are populated."""
+        payload = self._gemini_payload({
+            "instrument": "guitar",
+            "title": "Romance Anónimo",
+            "composer": None,
+            "time_signature": "3/4",
+            "clef": None,
+            "tempo": None,
+        })
+        mock_urlopen.return_value.__enter__ = lambda s: mock_urlopen.return_value
+        mock_urlopen.return_value.__exit__ = MagicMock(return_value=False)
+        with patch("scores.instrument_recognition.json.load", return_value=payload):
+            result = call_gemini_vision(b"\xff\xd8\xff\x00" * 10)
+        self.assertEqual(result["instrument"], "Guitarra")
+        self.assertEqual(result["title"], "Romance Anónimo")
+        self.assertIsNone(result["composer"])
+        self.assertEqual(result["time_signature"], "3/4")
+        self.assertIsNone(result["clef"])
+        self.assertIsNone(result["tempo"])
+
+    @patch("scores.instrument_recognition.urllib.request.urlopen")
+    def test_all_null_metadata_instrument_recognised(self, mock_urlopen):
+        """Instrument recognised but all other fields absent — partial fill AC-104."""
+        payload = self._gemini_payload({"instrument": "flute"})
+        mock_urlopen.return_value.__enter__ = lambda s: mock_urlopen.return_value
+        mock_urlopen.return_value.__exit__ = MagicMock(return_value=False)
+        with patch("scores.instrument_recognition.json.load", return_value=payload):
+            result = call_gemini_vision(b"\xff\xd8\xff\x00" * 10)
+        self.assertEqual(result["instrument"], "Flauta")
+        for key in ("title", "composer", "time_signature", "clef", "tempo"):
+            self.assertIsNone(result[key])
+
 
 # ---------------------------------------------------------------------------
 # View integration tests
 # ---------------------------------------------------------------------------
+
+_NULL_DICT = {
+    "instrument": None, "title": None, "composer": None,
+    "time_signature": None, "clef": None, "tempo": None,
+}
+
 
 class RecognizeInstrumentViewTests(TestCase):
     def setUp(self):
@@ -195,45 +269,67 @@ class RecognizeInstrumentViewTests(TestCase):
             HTTP_X_CSRFTOKEN=self.csrf_token,
         )
 
-    # 1. Happy path
+    # 1. Happy path — full metadata dict
     def test_happy_path_known_instrument(self):
         data = _real_jpeg_bytes()
-        with patch("scores.views.call_gemini_vision", return_value="Piano"):
+        full_dict = {
+            "instrument": "Piano", "title": "Für Elise", "composer": "Beethoven",
+            "time_signature": "3/8", "clef": "Sol", "tempo": "Poco moto",
+        }
+        with patch("scores.views.call_gemini_vision", return_value=full_dict):
             response = self._post_file(data)
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertEqual(body["instrument"], "Piano")
+        self.assertEqual(body["title"], "Für Elise")
+        self.assertEqual(body["time_signature"], "3/8")
+        self.assertIn("composer", body)
+        self.assertIn("clef", body)
+        self.assertIn("tempo", body)
 
-    # 2. Low confidence
+    # 2. All-null metadata response
+    def test_all_null_metadata_response(self):
+        data = _real_jpeg_bytes()
+        with patch("scores.views.call_gemini_vision", return_value=_NULL_DICT):
+            response = self._post_file(data)
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertIsNone(body["instrument"])
+        self.assertIsNone(body["title"])
+        for key in ("composer", "time_signature", "clef", "tempo"):
+            self.assertIn(key, body)
+            self.assertIsNone(body[key])
+
+    # 3. Low confidence — instrument is None
     def test_low_confidence(self):
         data = _real_jpeg_bytes()
-        with patch("scores.views.call_gemini_vision", return_value=None):
+        with patch("scores.views.call_gemini_vision", return_value=_NULL_DICT):
             response = self._post_file(data)
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.json()["instrument"])
 
-    # 3. Unknown class
+    # 4. Unknown class — instrument is None
     def test_unknown_class(self):
         data = _real_jpeg_bytes()
-        with patch("scores.views.call_gemini_vision", return_value=None):
+        with patch("scores.views.call_gemini_vision", return_value=_NULL_DICT):
             response = self._post_file(data)
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.json()["instrument"])
 
-    # 4. Invalid file type
+    # 5. Invalid file type
     def test_invalid_file_type(self):
         response = self._post_file(b"BOGUS DATA" + b"\x00" * 20)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["code"], "INVALID_FILE_TYPE")
 
-    # 5. File too large
+    # 6. File too large
     def test_file_too_large(self):
         large = b"\xff\xd8\xff" + b"\x00" * (10 * 1024 * 1024 - 2)
         response = self._post_file(large)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["code"], "FILE_TOO_LARGE")
 
-    # 6. AI service timeout
+    # 7. AI service timeout
     def test_ai_service_timeout(self):
         data = _real_jpeg_bytes()
         with patch("scores.views.call_gemini_vision", side_effect=RuntimeError("timeout")):
@@ -241,7 +337,7 @@ class RecognizeInstrumentViewTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["code"], "AI_SERVICE_UNAVAILABLE")
 
-    # 7. AI service HTTP error
+    # 8. AI service HTTP error
     def test_ai_service_http_error(self):
         data = _real_jpeg_bytes()
         with patch("scores.views.call_gemini_vision", side_effect=RuntimeError("timeout")):
@@ -249,34 +345,37 @@ class RecognizeInstrumentViewTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["code"], "AI_SERVICE_UNAVAILABLE")
 
-    # 8. Unauthenticated
+    # 9. Unauthenticated
     def test_unauthenticated(self):
         anon = Client(enforce_csrf_checks=False)
         response = anon.post("/api/v1/scores/recognize-instrument/")
         self.assertEqual(response.status_code, 401)
 
-    # 9. PDF conversion path
+    # 10. PDF conversion path
     def test_pdf_conversion(self):
         fake_image = MagicMock()
         fake_image.save = lambda buf, format: buf.write(_real_jpeg_bytes())
+        flauta_dict = {
+            "instrument": "Flauta", "title": None, "composer": None,
+            "time_signature": None, "clef": None, "tempo": None,
+        }
         with patch("scores.instrument_recognition.convert_from_bytes", return_value=[fake_image]):
-            with patch("scores.views.call_gemini_vision", return_value="Flauta"):
+            with patch("scores.views.call_gemini_vision", return_value=flauta_dict):
                 response = self._post_file(PDF_MAGIC, name="score.pdf", content_type="application/pdf")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["instrument"], "Flauta")
 
-    # CSRF enforced
+    # 11. CSRF enforced
     def test_requires_csrf(self):
         data = _real_jpeg_bytes()
         f = SimpleUploadedFile("score.jpg", data, content_type="image/jpeg")
-        # No HTTP_X_CSRFTOKEN header → 403
         response = self.client.post(
             "/api/v1/scores/recognize-instrument/",
             data={"file": f},
         )
         self.assertEqual(response.status_code, 403)
 
-    # No file uploaded
+    # 12. No file uploaded
     def test_missing_file(self):
         response = self.client.post(
             "/api/v1/scores/recognize-instrument/",
