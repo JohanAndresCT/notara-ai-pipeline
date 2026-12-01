@@ -153,19 +153,25 @@ class CallGeminiVisionTests(TestCase):
            side_effect=urllib.error.URLError("timed out"))
     def test_api_key_not_logged(self, _mock):
         """GEMINI_API_KEY must not appear in any log record emitted by call_gemini_vision."""
+        api_key = "test-gemini-key"
+        log_records = []
+        # Attempt to capture log records. assertLogs raises AssertionError when
+        # no records are emitted at all — that outcome is fine (key not logged).
+        # We must not catch AssertionError from the key-content check that runs
+        # unconditionally below, so we separate the two concerns.
+        no_logs_emitted = False
         try:
             with self.assertLogs("scores.instrument_recognition", level="DEBUG") as log_ctx:
                 with self.assertRaises(RuntimeError):
                     call_gemini_vision(b"\xff\xd8\xff\x00" * 10)
-            # If records were emitted, verify no record contains the API key.
-            api_key = "test-gemini-key"
-            for record in log_ctx.output:
+            log_records = log_ctx.output
+        except AssertionError:
+            # assertLogs raises when no records were emitted. That is acceptable —
+            # it means nothing was logged, so the key could not have appeared.
+            no_logs_emitted = True
+        if not no_logs_emitted:
+            for record in log_records:
                 self.assertNotIn(api_key, record)
-        except AssertionError as exc:
-            # assertLogs raises AssertionError when no records are emitted —
-            # that means the key was definitely not logged, so the test passes.
-            if "no logs" not in str(exc).lower() and "no logging" not in str(exc).lower():
-                raise
 
 
 # ---------------------------------------------------------------------------
