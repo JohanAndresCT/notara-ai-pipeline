@@ -17,8 +17,7 @@ from voice.transcription import TranscriptionError, transcribe_upload
 from .abc_reader import playback_data
 from .instrument_recognition import (
     InstrumentRecognitionError,
-    call_roboflow,
-    parse_roboflow_result,
+    call_gemini_vision,
     validate_file,
 )
 from .models import Comment, Like, Reaction, Score
@@ -444,7 +443,7 @@ def score_like_view(request, score_id):
 
 @require_http_methods(["POST"])
 def recognize_instrument_view(request):
-    """HU27: identify the instrument in a score image or PDF via Roboflow."""
+    """HU27: identify the instrument in a score image or PDF via Gemini Vision."""
     if not request.user.is_authenticated:
         return error_response("AUTHENTICATION_REQUIRED", "Se requiere una sesión autenticada.", 401)
     try:
@@ -461,9 +460,7 @@ def recognize_instrument_view(request):
             return error_response("FILE_TOO_LARGE", "El archivo supera los 10 MB.", 400)
         return error_response("INVALID_FILE_TYPE", "Tipo de archivo no permitido.", 400)
     try:
-        payload = call_roboflow(image_bytes)
+        instrument = call_gemini_vision(image_bytes)
     except RuntimeError:
         return error_response("AI_SERVICE_UNAVAILABLE", "El servicio de análisis no está disponible.", 503)
-    instrument = parse_roboflow_result(payload)
-    confidence = payload.get("predictions", [{}])[0].get("confidence") if payload.get("predictions") else None
-    return JsonResponse({"instrument": instrument, "confidence": confidence})
+    return JsonResponse({"instrument": instrument})

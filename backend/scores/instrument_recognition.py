@@ -1,4 +1,4 @@
-"""HU27 — Identify the instrument in a score image or PDF via Roboflow.
+"""HU27 — Identify the instrument in a score image or PDF via Gemini Vision.
 
 Supported input: JPEG, PNG, WEBP (image/*) and PDF (application/pdf).
 For PDFs, only the first page is sent to the model.
@@ -10,10 +10,12 @@ confidence is below the threshold.
 
 import base64
 import io
+import json
 import logging
 import os
+import urllib.error
+import urllib.request
 
-import requests
 from django.conf import settings
 
 try:
@@ -145,62 +147,83 @@ def validate_file(file_obj) -> tuple[bytes, str]:
 
 
 # ---------------------------------------------------------------------------
-# Roboflow HTTP call
+# Gemini Vision HTTP call
 # ---------------------------------------------------------------------------
 
-def call_roboflow(image_bytes: bytes) -> dict:
-    """POST image bytes (base64) to Roboflow and return the JSON payload.
+_GEMINI_API_URL = (
+    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+)
+
+_SYSTEM_PROMPT = (
+    "Eres un experto en lectura de partituras musicales. "
+    "Observa la imagen de la partitura y determina para qué instrumento está escrita, "
+    "basándote en la clave, el rango de notas, las indicaciones de transposición y "
+    "cualquier texto presente. "
+    "Responde SOLO con el nombre del instrumento en inglés o español, en minúsculas. "
+    "Valores válidos: piano, guitar, violin, flute, trumpet, saxophone, guitarra, violín, "
+    "flauta, trompeta, saxofón. "
+    'Si no puedes determinarlo con certeza, responde {"instrument": "unknown"}.'
+)
+
+
+def call_gemini_vision(image_bytes: bytes) -> str | None:
+    """Send a score image to Gemini Vision and return the mapped Notara scoreName.
+
+    Returns the display name from INSTRUMENT_MAP (e.g. "Violín"), or None when
+    Gemini returns "unknown", the label is not in INSTRUMENT_MAP, or confidence
+    is present and below CONFIDENCE_THRESHOLD.
 
     Raises:
-        RuntimeError('timeout') on network timeout or connection error.
-        RuntimeError('HTTP <status>') when the API returns a non-2xx status.
+        RuntimeError("timeout") on HTTPError, URLError, TimeoutError, or OSError.
     """
-    api_key = settings.ROBOFLOW_API_KEY
-    model_id = settings.ROBOFLOW_MODEL_ID
-
-    b64_image = base64.b64encode(image_bytes).decode("ascii")
-
-    url = f"https://detect.roboflow.com/{model_id}"
-    try:
-        timeout = getattr(settings, "ROBOFLOW_TIMEOUT_SECONDS", 10)
-        response = requests.post(
-            url,
-            data=b64_image,
-            headers={
-                "Content-Type": "application/x-www-form-urlencoded",
-                "Authorization": f"Bearer {api_key}",
+    b64 = base64.b64encode(image_bytes).decode("ascii")
+    body = {
+        "systemInstruction": {"parts": [{"text": _SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [
+            {"inlineData": {"mimeType": "image/jpeg", "data": b64}},
+            {"text": "What instrument is this score written for?"},
+        ]}],
+        "generationConfig": {
+            "temperature": 0,
+            "maxOutputTokens": 64,
+            "responseMimeType": "application/json",
+            "responseSchema": {
+                "type": "OBJECT",
+                "properties": {
+                    "instrument": {"type": "STRING"},
+                    "confidence": {"type": "NUMBER"},
+                },
+                "required": ["instrument"],
             },
-            timeout=timeout,
-        )
-    except requests.Timeout:
+        },
+    }
+    req = urllib.request.Request(
+        _GEMINI_API_URL.format(model=settings.GEMINI_MODEL),
+        data=json.dumps(body).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": settings.GEMINI_API_KEY,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=settings.GEMINI_TIMEOUT_SECONDS) as resp:
+            payload = json.load(resp)
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
         raise RuntimeError("timeout")
-    except requests.ConnectionError:
-        raise RuntimeError("timeout")
 
-    if response.status_code >= 400:
-        raise RuntimeError(f"HTTP {response.status_code}")
-
-    return response.json()
-
-
-# ---------------------------------------------------------------------------
-# Result parsing
-# ---------------------------------------------------------------------------
-
-def parse_roboflow_result(payload: dict) -> str | None:
-    """Extract the best prediction from a Roboflow response dict.
-
-    Returns the mapped Notara scoreName, or None when confidence is too low
-    or the class is not in INSTRUMENT_MAP.
-    """
-    predictions = payload.get("predictions", [])
-    if not predictions:
+    try:
+        raw = payload["candidates"][0]["content"]["parts"][0]["text"]
+        answer = json.loads(raw)
+    except (KeyError, IndexError, TypeError, ValueError):
         return None
 
-    best = max(predictions, key=lambda p: float(p.get("confidence", 0)))
-    confidence = float(best.get("confidence", 0))
-    if confidence < CONFIDENCE_THRESHOLD:
+    label = str(answer.get("instrument", "")).lower().strip()
+    if not label or label == "unknown":
         return None
 
-    label = str(best.get("class", "")).lower().strip()
+    confidence = answer.get("confidence")
+    if confidence is not None and float(confidence) < CONFIDENCE_THRESHOLD:
+        return None
+
     return INSTRUMENT_MAP.get(label)
