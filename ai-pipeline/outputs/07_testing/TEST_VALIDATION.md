@@ -1,5 +1,7 @@
 # Validación final de pruebas - P07
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 | Check / Test ID | Command and working directory | Database/runtime | Exit code | Discovered/executed count | Result | Evidence |
 |---|---|---|---:|---:|---|---|
 | `DJK-BASE-01` | Root: `$env:DJANGO_DB_ENGINE = "sqlite"; python backend/manage.py test accounts scores --verbosity 1` | Django 5.2.1, SQLite test DB | 0 | 86/86 | PASS (baseline) | `Ran 86 tests in 102.260s`; `OK`. Conservadas después del fix. |
@@ -109,3 +111,11 @@ Ninguno confirmado en esta corrida (ver `BUG_FIX_REPORT.md`, Run 2).
 ### Estado
 
 `PASS_WITH_WARNINGS` — todas las suites automatizadas pasan en SQLite y PostgreSQL; la aceptación manual MVP 2 (MAN-MVP2-01..06) sigue pendiente y bloquea declarar las HU como aceptadas por usuario.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02
+
+- **Resultado:** `PASS_WITH_WARNINGS`
+- `manage.py test scores` (SQLite): **177 tests, 0 fallos, 1 omitido** — `AUTOMATED_EXECUTED` (antes: 169 tests, 3 fallos).
+- `npx tsc --noEmit` (frontend): 0 errores — `AUTOMATED_EXECUTED`.
+- Smoke con proveedores reales (`demo/probar_hu_mvp3.py`): recognize-image 200, omr 200, recognize-instrument 200 — `MANUAL_EXECUTED`.
+- Pendiente: PostgreSQL para las suites MVP 3, cámara física, overlay HU29 en navegador, corpus de fotos reales, US-024 (no implementada).

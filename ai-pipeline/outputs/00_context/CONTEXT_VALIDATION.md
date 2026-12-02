@@ -1,7 +1,9 @@
 # P00 — Context Validation Report
 
+> **Current release:** MVP 3 — Sprint 3 (HU22–HU2). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
 **Project:** Notara
-**Release:** MVP 2 — Sprint 2 (Audio, Voice and TTS/STT)
+**Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 **Input Artifact:** `ai-pipeline/outputs/00_context/PROJECT_CONTEXT.md` (version 2.2, CR-001 + CR-002)
 **Team Inputs:** `INITIAL_PROJECT_INPUT.md`, `SPRINT_2_BACKLOG_INPUT.md` (with the 2026-11-08 HU19 addendum), `DECISIONS_MVP2.md`
 **Baseline:** context version 1.0 (tag `v1.0.0`) and 2.1; `prompts/system/RELEASE_PLAN.md`; `outputs/03_planning/PRIORITIZATION.md`; `outputs/10_evaluation/MVP_EVALUATION.md`; repository state on 2026-11-08 (branch `pipeline/mvp2-p00-context`)
@@ -196,3 +198,42 @@ their implementation only as current code, not as approved acceptance.
 
 No product or technical criterion was invented. The current context is ready
 for P01/P02 with this documented approval-provenance warning.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 1 (SUPERSEDED by rev. 2: used working numbers HU22–HU31)
+
+- **Validator:** `ai-pipeline/prompts/00_context/P00_validation.md` v3.0 (MVP 3 incremental mode)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency only; not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| CTX-301 | PASS | - | HU22–HU29 rows in MVP 3 scope table: {'HU22': 1, 'HU23': 1, 'HU24': 1, 'HU25': 1, 'HU26': 1, 'HU27': 1, 'HU28': 1, 'the OMR path (HU22/HU29)': 1, 'HU29': 1} |
+| CTX-302 | PASS | - | HU26 not invented; documented as UNKNOWN |
+| CTX-303 | PASS | - | Change note CN-301 moves FUT-002 to MVP 3 |
+| CTX-304 | PASS | - | No invented Story Points / MoSCoW for Sprint 3 (all PENDING) |
+| CTX-305 | PASS | - | Technologies listed with risks and alternatives |
+| CTX-306 | PASS | - | No stale 'OMR outside' rule in the context output |
+
+**Carried warnings**
+
+- Sprint 3 Story Points and MoSCoW are PENDING (team input required).
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 2 (alineado a la presentación del curso)
+
+- **Validator:** `ai-pipeline/prompts/00_context/P00_validation.md` v3.0 (MVP 3 incremental mode, official HU22–HU29)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency, not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| CTX-301 | PASS | - | HU22–HU31 rows in MVP 3 scope table: {'HU22': 1, 'HU23': 1, 'HU24': 1, 'HU25': 1, 'HU26': 1, 'HU27': 1, 'HU28': 1, 'HU29': 1} |
+| CTX-302 | PASS | - | No HU30/HU31 stories; course out-of-scope list present |
+| CTX-303 | PASS | - | Change note CN-301 moves FUT-002 to MVP 3 |
+| CTX-304 | PASS | - | No invented Story Points / MoSCoW for Sprint 3 (all PENDING) |
+| CTX-305 | PASS | - | Technologies listed with risks and alternatives |
+| CTX-306 | PASS | - | No stale 'OMR outside' rule in the context output |
+
+**Carried warnings**
+
+- Sprint 3 Story Points and MoSCoW are PENDING (the course presentation does not assign them).
+- Slide-11 validation metrics not transcribed (Q-037).

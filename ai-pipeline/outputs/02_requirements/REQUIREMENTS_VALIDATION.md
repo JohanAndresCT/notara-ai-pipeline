@@ -1,14 +1,16 @@
 # P02 Requirements Validation Report
 
+> **Current release:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, source: course presentation). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
 ## 1. Validation Metadata
 
 - **Project:** Notara
 - **Validator:** P02 - Requirements Validation Prompt v2.0 (Senior Requirements Validation Auditor)
 - **Stage:** P02 - Requirements Engineering
-- **Release:** MVP 2 - Sprint 2 (Audio, Voice and TTS/STT)
+- **Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 - **Validation Date:** 2026-11-11
 - **Historical Run:** requirements v5.0 (prior assessment preserved below)
-- **Current Requirements Version:** 5.6 (Run 6 below)
+- **Current Requirements Version:** 6.1 (Run — MVP 3 below)
 - **Current Backlog Version:** 5.6
 - **Inputs:** `PRODUCT_VISION.md` v2.1 and its validation (PASS_WITH_WARNINGS); `PROJECT_CONTEXT.md` v2.2; `SPRINT_2_BACKLOG_INPUT.md`; `DECISIONS_MVP2.md`; requirements v2.0 (Git `HEAD`); `SYSTEM_PROMPT.md`
 - **Overall Result:** `PASS_WITH_WARNINGS`
@@ -307,3 +309,44 @@ empirical HU11 acceptance gates remain visible.
 Q-030 is a documentation warning, not a reinstated scope-approval gate. The
 P02 artifacts pass structural and traceability review with the disclosed
 approval-record limitation.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 1 (SUPERSEDED by rev. 2: used working numbers HU22–HU31)
+
+- **Validator:** `ai-pipeline/prompts/02_requirements/P02_validation.md` v3.0 (MVP 3 incremental mode)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency only; not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| REQ-301 | PASS | - | 9/9 MVP 3 stories present in product_backlog.json |
+| REQ-302 | PASS | - | Each MVP 3 story: EPIC-008, release MVP 3, ≥1 AC |
+| REQ-303 | PASS | - | Traceability US ↔ HU correct |
+| REQ-304 | PASS | - | All 42 MVP 3 IDs defined in REQUIREMENTS.md; undefined: [] |
+| REQ-305 | PASS | - | No duplicate AC IDs (134 ACs) |
+| REQ-306 | PASS | - | OMR/image upload no longer excluded for MVP 3 |
+| REQ-307 | PASS | - | US-024 criteria marked PROVISIONAL (Q-036) |
+
+**Carried warnings**
+
+- US-024 is DEFINED_PENDING_DECISIONS (Q-036); Q-031–Q-035 resolved only with safe defaults.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 2 (alineado a la presentación del curso)
+
+- **Validator:** `ai-pipeline/prompts/02_requirements/P02_validation.md` v3.0 (MVP 3 incremental mode, official HU22–HU29)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency, not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| REQ-301 | PASS | - | 8/8 official MVP 3 stories; no US-030/US-031 |
+| REQ-302 | PASS | - | Each MVP 3 story: EPIC-008, release MVP 3, ≥1 AC |
+| REQ-303 | PASS | - | Traceability US ↔ HU correct |
+| REQ-304 | PASS | - | All 43 MVP 3 IDs defined in REQUIREMENTS.md; undefined: [] |
+| REQ-305 | PASS | - | No duplicate AC IDs (137 ACs) |
+| REQ-306 | PASS | - | OMR/image upload no longer excluded for MVP 3 |
+| REQ-307 | PASS | - | US-024 criteria marked PROVISIONAL (Q-036) |
+| REQ-308 | PASS | - | Course gaps recorded (tonality AC-135, background crop AC-136, side-by-side AC-137; slide-11 metrics Q-037) |
+
+**Carried warnings**
+
+- US-024 pending Q-036; gap criteria AC-135 (tonality), AC-136 (background crop), AC-137 (side-by-side review) not implemented.

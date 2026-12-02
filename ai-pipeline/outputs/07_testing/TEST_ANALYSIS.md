@@ -1,5 +1,7 @@
 # Análisis de pruebas - P07
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 ## 1. Metadatos
 
 - Proyecto abierto: `c:\Users\aleja.DESKTOP-J7B21IN\OneDrive\Desktop\notara-ai-pipeline\notara-ai-pipeline`
@@ -227,3 +229,24 @@ Modo incremental (P07_test_analysis v2.0 §0). Las secciones anteriores se conse
 ### R2.7 Estado
 
 `PASS_WITH_WARNINGS` — cobertura automatizada completa del contrato backend y de la UI sin proveedores; aceptación con micrófono real, escucha humana, corpus y Railway pendiente.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — P07_test_analysis v3.0
+
+Entorno: Python 3.13 (venv local), Django con SQLite, pnpm/Node del repo, proveedores mockeados en tests automáticos.
+
+| AC | Historia | Tests automáticos | Evidencia | Brecha |
+|---|---|---|---|---|
+| AC-097–AC-102 | US-026 | `tests_recognize_instrument.py` (validación de archivo, PDF, confianza, timeout, auth, CSRF) | AUTOMATED_EXECUTED | — |
+| AC-103–AC-108 | US-027 | `tests_recognize_instrument.py` (metadatos completos/parciales/nulos, una sola llamada) | AUTOMATED_EXECUTED | — |
+| AC-109–AC-113 | US-028 | `tests_preprocessing.py` (binarizado, deskew ±10°, ángulo extremo, ruido, JPEG, entrada corrupta) | AUTOMATED_EXECUTED | Fotos reales: NOT_RUN |
+| AC-114–AC-120 | US-022 (OMR path), US-029 | `tests_omr.py` (ABC, compases fallidos, agrupación por pentagrama, Active Learning, 401/400/503, CSRF) | AUTOMATED_EXECUTED | Precisión real: MANUAL_EXECUTED (1 muestra sintética) |
+| AC-121–AC-125 | US-022 | `tests_image_recognition.py`, `frontend/e2e/notara-e2e.spec.ts` | AUTOMATED_EXECUTED | Cámara física: NOT_RUN |
+| AC-126–AC-129 | US-023 | `tests_image_recognition.py` (reportes) | AUTOMATED_EXECUTED | Almacenamiento en Railway: NOT_RUN |
+| AC-130 | US-024 | — | NOT_RUN | No implementada (Q-036) |
+| AC-131–AC-132 | US-025 | `tests_publish_recognized.py` (nuevo) | AUTOMATED_EXECUTED | E2E en navegador: NOT_RUN |
+| AC-133–AC-134 | US-029 | `tests_omr.py` (`failed_regions`) | AUTOMATED_EXECUTED (backend) | Overlay canvas en navegador: NOT_RUN |
+| AC-135 | US-027 | — | NOT_RUN | Tonalidad no implementada (brecha frente al curso) |
+| AC-136 | US-028 | — | NOT_RUN | Detección de página/recorte de fondo no implementada |
+| AC-137 | US-023 | — | NOT_RUN | Vista lado a lado foto/resultado no implementada |
+
+Áreas de alto riesgo revisadas: rutas 503 de proveedores, validación por magic bytes y tamaño, agrupación de compases, deskew, persistencia de reportes, auth/CSRF.

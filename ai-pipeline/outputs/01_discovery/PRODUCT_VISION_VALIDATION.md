@@ -1,7 +1,9 @@
 # P01 — Product Discovery Validation Report
 
+> **Current release:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, source: course presentation). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
 **Project:** Notara
-**Release:** MVP 2 — Sprint 2 (Audio, Voice and TTS/STT)
+**Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 **Historical Input Artifact:** `ai-pipeline/outputs/01_discovery/PRODUCT_VISION.md` (version 2.1)
 **Historical P00 Context:** `ai-pipeline/outputs/00_context/PROJECT_CONTEXT.md` (version 2.2)
 **Historical P00 Validation:** `ai-pipeline/outputs/00_context/CONTEXT_VALIDATION.md` (run 3, `PASS_WITH_WARNINGS`)
@@ -203,3 +205,35 @@ No new scope was approved in Run 4. Its pending status is superseded by Run 5.
 
 The formal approval record/date remains pending documentation. No new numeric
 outcome targets were added. Run 4's pending-scope decision is superseded.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 1 (SUPERSEDED by rev. 2: used working numbers HU22–HU31)
+
+- **Validator:** `ai-pipeline/prompts/01_discovery/P01_validation.md` v3.0 (MVP 3 incremental mode)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency only; not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| DISC-301 | PASS | - | MVP 3 need/JTBD traced (NEED-016 / JTBD-014) |
+| DISC-302 | PASS | - | MVP 3 success signals labelled as proposal |
+| DISC-303 | PASS | - | OMR content traced to a source story |
+
+**Carried warnings**
+
+- MVP 3 success signals are proposals without baseline data.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 2 (alineado a la presentación del curso)
+
+- **Validator:** `ai-pipeline/prompts/01_discovery/P01_validation.md` v3.0 (MVP 3 incremental mode, official HU22–HU29)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency, not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| DISC-301 | PASS | - | MVP 3 need/JTBD traced (NEED-016 / JTBD-014) |
+| DISC-302 | PASS | - | MVP 3 success signals labelled as proposal |
+| DISC-303 | PASS | - | OMR content traced to a source story |
+
+**Carried warnings**
+
+- MVP 3 success signals are proposals until slide-11 metrics are transcribed (Q-037).

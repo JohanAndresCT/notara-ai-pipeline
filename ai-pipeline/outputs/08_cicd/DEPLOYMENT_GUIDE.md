@@ -1,5 +1,7 @@
 # Guía de preparación de despliegue - Railway
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 ## Estado
 
 `DEPLOYED_AND_VERIFIED` (alcance limitado, revalidado 2026-10-14): https://notara-production.up.railway.app responde health (`/api/health/` 200), SPA, 401 en API sin sesión y cookie CSRF `Secure`. El despliegue lo hizo el job `deploy-railway` (runs `38481851856` y `38610251114`, rama `pruebas-despliegue`, todos los pasos success). Pendientes: persistencia de medios en `/data`, backups, rollback y protección del Environment `production`. Ver `CICD_VALIDATION.md` sección 14. El texto de esta guía describe la preparación previa; los recursos Railway fueron creados por el equipo fuera de esta etapa y sus IDs no se registran aquí.
@@ -72,3 +74,9 @@ Comprobaciones tras el primer despliegue MVP 2 (requieren autorización del equi
 2. Crear un comentario de voz, redeplegar y comprobar que su audio sigue disponible (persistencia `/data`).
 3. Dictado y tutor desde un navegador con HTTPS (el micrófono y el WebSocket Live no funcionan en HTTP).
 4. Con una clave ElevenLabs inválida, el solfeo sigue sonando con edge-tts (AC-060).
+
+## Addendum — MVP 3 — Sprint 3 (2026-12-02)
+
+Variables adicionales del servicio web: `ROBOFLOW_API_KEY` (secreto), `ROBOFLOW_MODEL_ID=music-score-detail/8`, `ROBOFLOW_NOTES_MODEL_ID=sheet-music-player/13`, `ROBOFLOW_STAVES_MODEL_ID=sheet-music-9gkme/3`, `ROBOFLOW_TIMEOUT_SECONDS=15`, `SCORE_RECOGNITION_REPORTS_DIR=/data/score-recognition-reports` (en el volumen). `GEMINI_API_KEY` ya existente cubre HU26/HU27.
+
+Verificación tras desplegar: `/api/health/` 200; `POST /api/v1/scores/omr/` sin sesión → 403/401 (no 404); prueba manual con una partitura de `demo/partituras/`.

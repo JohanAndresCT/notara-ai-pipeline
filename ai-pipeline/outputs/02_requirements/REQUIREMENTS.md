@@ -14,12 +14,14 @@
 | 5.4 | MVP 2 | Records **proposed** changes pending team approval in section 6.3: CR-005 (US-020 instruments, AI instruments DEC-242), CR-006 (US-011 amendment: Gemini interpretation of dictation), CR-007 (US-021 conversational tutor with Gemini Live). No approved story changes. |
 | 5.5 | MVP 2 | Reconciles source metadata and pending-change tracking with P00/P01 v2.4/2.3. Canonical requirements remain US-001–US-019; CR-005/006/007 remain separate proposals pending the documented approvals. |
 | 5.6 | MVP 2 | Reconciles the project-lead-reported team approval of CR-005/006/007: canonical US-020 and US-021, the CR-006 amendment to US-011, FR-047-FR-052 and BR-032/033. Formal approval record/date remains pending documentation; no unprovided priority or estimate is assigned. |
+| 6.1 | MVP 3 | Aligned with the course presentation: 8 stories HU22–HU29 (US-022–US-029). Working stories renumbered (US-027→026, 028→027, 029→028; US-030 split into US-022/US-029; US-031 merged into US-029); gap criteria AC-135–AC-137, Q-037/Q-038; course out-of-scope list; FR-056/FR-059 aligned with the course wording. |
+| 6.0 | MVP 3 | Sprint 3 reconciliation (image recognition / OMR): OMR and image uploads move from exclusions into scope. Adds EPIC-008, US-022–US-025, US-029 and consolidates US-026–US-029 (section 6.4): FR-053–FR-070, BR-034–BR-038, EDGE-037–EDGE-043, DEP-011–DEP-014, Q-031–Q-036, AC-097–AC-134. HU26 has no source and is not created (superseded by v6.1: HU26 = Sugerir instrumento, per the course presentation). No priority or estimate inferred. |
 
 ## 1. Document Metadata
 
 - **Project:** Notara
-- **Version:** 5.6
-- **Release:** MVP 2 - Sprint 2 (Audio, Voice and TTS/STT)
+- **Version:** 6.1
+- **Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 - **Stage:** P02 - Requirements Engineering
 - **Status:** READY_WITH_ASSUMPTIONS
 - **Generated From:** `ai-pipeline/outputs/01_discovery/PRODUCT_VISION.md` (v2.4)
@@ -35,11 +37,13 @@
 
 **MVP 1 (delivered, unchanged):** Notara is a responsive web community and basic sheet-music manager. Authenticated users publish, discover, read, comment on and react to short textual scores in `.abc` or plain-text format. Content is non-empty and at most 1,000 characters; `.abc` requires basic syntax validation; plain text is free format; display preserves line breaks and identifies the format.
 
-**MVP 2 (this version):** adds dictation of scores by voice (HU11), voice comments (HU12), spoken solfege (HU13), an audio tutor (HU14), instrument playback (HU15), reuse of synthesized audio (HU16), a fallback voice (HU17), MP3 download of the solfege (HU18), loading a score from an `.abc` file (HU19), instrument selection and DDSP playback (HU20), and the conversational score tutor (HU21). CR-006 amends HU11 without changing its prior criteria.
+**MVP 3 (this version) — "Del papel a la partitura digital":** problem: a photo is not yet a digital score (manual transcription time, imperfect captures, hard-to-locate errors); objective: reduce manual work without losing control over the score. Four moments: Capturar → Reconocer → Revisar → Publicar. Adds score image recognition: an editable ABC draft from a photo or picture (HU22), review and private problem reports (HU23), photo-quality feedback (HU24, defined pending Q-036), publication of the recognized score through the normal flow (HU25), instrument and metadata recognition from an image or PDF (HU26, HU27), image pre-processing (HU28), Roboflow OMR with failed-measure feedback (the OMR path (HU22/HU29)) and a low-confidence region overlay (HU29). See section 6.4.
+
+**MVP 2 (delivered):** adds dictation of scores by voice (HU11), voice comments (HU12), spoken solfege (HU13), an audio tutor (HU14), instrument playback (HU15), reuse of synthesized audio (HU16), a fallback voice (HU17), MP3 download of the solfege (HU18), loading a score from an `.abc` file (HU19), instrument selection and DDSP playback (HU20), and the conversational score tutor (HU21). CR-006 amends HU11 without changing its prior criteria.
 
 ### 2.2 Scope Exclusions and Future Items
 
-OMR/image recognition (MVP 3), image uploads, differentiated roles, account recovery, sung solfege (DEC-206), mixed voice and instrument MP3 (DEC-204), server-side instrument synthesis (DEC-203), storing loaded files and file formats other than `.abc` (DEC-217), and languages other than Spanish (DEC-215) are not requirements of this version.
+Since v6.0, OMR/image recognition and score image/PDF uploads are in scope (MVP 3, section 6.4); storing those images remains excluded except for explicit US-023 reports (BR-038). Still excluded: model training pipelines, polyphony, key signatures and accidentals in recognition, differentiated roles, account recovery, sung solfege (DEC-206), mixed voice and instrument MP3 (DEC-204), server-side instrument synthesis (DEC-203), storing loaded files and file formats other than `.abc` (DEC-217), and languages other than Spanish (DEC-215) are not requirements of this version.
 
 ### 2.3 Assumptions, Decisions and Unresolved Items
 
@@ -740,6 +744,77 @@ acceptance or release authorization.
 
 **Message M-18:** "Tu voz se envía a Google Gemini durante la conversación para generar las respuestas; Notara no guarda el audio." The notice is presented before starting the tutor session. **Sources:** `00_context/CR-005_INSTRUMENTS.md`, `CR-006_GEMINI_DICTATION.md`, and `CR-007_GEMINI_LIVE_TUTOR.md`. FR-047–FR-050 and BR-033 apply to US-021; FR-051–FR-052 and DEC-242 apply to US-020.
 
+### 6.4 MVP 3 stories — Del papel a la partitura digital (EPIC-008, Sprint 3)
+
+Source of scope: course presentation *Proyecto Integrador II · MVP 3 — Notara* (8 stories, HU22–HU29), compiled in `00_context/SPRINT_3_BACKLOG_INPUT.md`. Full Given/When/Then criteria live in `product_backlog.json` (canonical). Priority and story points are not assigned (not provided).
+
+| Story | HU | Title | FR | AC | Status |
+|---|---|---|---|---|---|
+| US-022 | HU22 | Foto → borrador (ABC or text draft) | FR-060, FR-063–FR-065 | AC-114, AC-115, AC-118–AC-125 | DEFINED |
+| US-023 | HU23 | Revisión y corrección | FR-066–FR-067 | AC-126–AC-129, AC-137 (NOT_IMPLEMENTED) | DEFINED |
+| US-024 | HU24 | Calidad de captura | FR-068 | AC-130 (PROVISIONAL) | DEFINED_PENDING_DECISIONS (Q-036) |
+| US-025 | HU25 | Publicación | FR-069 | AC-131–AC-132 | DEFINED |
+| US-026 | HU26 | Sugerir instrumento | FR-053–FR-055 | AC-097–AC-102 | DEFINED |
+| US-027 | HU27 | Extraer metadatos (título, compositor, tonalidad) | FR-056–FR-058 | AC-103–AC-108, AC-135 (NOT_IMPLEMENTED) | DEFINED |
+| US-028 | HU28 | Preparar la imagen | FR-059 | AC-109–AC-113, AC-136 (PARTIAL) | DEFINED |
+| US-029 | HU29 | Localizar incertidumbre | FR-061, FR-062, FR-070 | AC-116, AC-117, AC-133, AC-134 | DEFINED |
+
+**Superseded working stories (v6.1):** US-030 (OMR) split into US-022 (AC-114/115/118/119/120) and US-029 (AC-116/117); US-031 (overlay) merged into US-029. Former US-027/028/029 renumbered US-026/027/028. AC and FR IDs are unchanged. See `SPRINT_3_BACKLOG_INPUT.md` §4 for the working-number mapping.
+
+**Course out of scope (slide 12):** replacing professional notation software; guaranteeing fully accurate recognition; complex orchestral works or long multi-page documents; removing user intervention/validation; advanced composition and professional editing tools.
+
+**Functional requirements (MVP 3)**
+
+| ID | Requirement |
+|---|---|
+| FR-053 | Accept a JPG, PNG, WEBP or PDF (≤ 10 MB) of a score on the create/edit form and analyse it to identify the instrument. |
+| FR-054 | Pre-fill the instrument field with the recognised value; leave it unchanged when confidence is insufficient. |
+| FR-055 | Show loading state, disable publishing during analysis and degrade to manual entry on provider failure. |
+| FR-056 | Extract title, composer and **tonality (key)** — plus time signature, clef and tempo — from the same file. Tonality not yet implemented (AC-135). |
+| FR-057 | Obtain instrument and metadata in a single vision-model call. |
+| FR-058 | Pre-fill only the recognised and form-mappable fields, subject to existing publication validation. |
+| FR-059 | Prepare score images before recognition: detect page edges and crop the background, deskew, grayscale/binarize and denoise; return the original bytes on failure. Page/background detection not yet implemented (AC-136). |
+| FR-060 | Detect musical symbols with a Roboflow model and assemble them into ABC notation. |
+| FR-061 | Return the measures recognised with low confidence together with a per-measure confidence map. |
+| FR-062 | Send crops of low-confidence measures to Roboflow Active Learning asynchronously when configured. |
+| FR-063 | Offer "Subir imagen de partitura" and "Tomar foto" with preview, confirm and cancel; send nothing before confirmation. |
+| FR-064 | Recognise the confirmed image server-side with the Roboflow notes and staves models and convert the detections to ABC. |
+| FR-065 | Insert the recognised ABC as an editable draft and preserve existing content on cancel or failure. |
+| FR-066 | Show "Reportar un problema" only after a successful image recognition. |
+| FR-067 | Store an explicitly submitted report (image, model outputs, ABC, current content, comment) privately for manual review. |
+| FR-068 | Assess photo quality (blur, lighting, cropping, multiple pages) before recognition and give actionable feedback. PROVISIONAL — pending Q-036. |
+| FR-069 | Publish a reviewed recognised draft through the normal score publication flow and validation. |
+| FR-070 | Draw the low-confidence OMR regions over the scanned image and list them for review. |
+
+**Business rules, edge cases, dependencies and open questions (MVP 3)**
+
+| ID | Definition |
+|---|---|
+| BR-034 | Accepted files: JPG, PNG, WEBP (and PDF for HU26/HU27 and the OMR scan); empty or oversized files are rejected before analysis. |
+| BR-035 | Score images and PDFs are processed in memory and not stored by Notara; provider keys stay server-side. |
+| BR-036 | Pre-filled or recognised values follow the existing publication validation (US-004) exactly as manual values. |
+| BR-037 | Recognition output is a draft: the user must be able to review and edit it before any publication. |
+| BR-038 | Recognition data is persisted only when the user explicitly submits a US-023 report; reports are private, pending manual review and never published or sent to a model. |
+| EDGE-037 | Corrupt or unreadable file. |
+| EDGE-038 | Multi-page PDF: only the first page is analysed. |
+| EDGE-039 | Low-resolution image yielding low-confidence results. |
+| EDGE-040 | Metadata fields missing or illegible: partial fill only. |
+| EDGE-041 | Composer not present on the score: field left empty. |
+| EDGE-042 | No staff or notes detected, or detections insufficient for a reliable conversion: an error is returned instead of a fabricated score. |
+| EDGE-043 | Photo rotated, blurred or poorly lit: pre-processing and low-confidence feedback apply; quality feedback pending US-024. |
+| DEP-011 | Vision-capable AI service (Gemini Vision) for HU26/HU27. |
+| DEP-012 | HU27 depends on the HU26 endpoint and component. |
+| DEP-013 | HU29 depend on HU28 pre-processing and the Roboflow OMR model (`music-score-detail/8`). |
+| DEP-014 | Roboflow Serverless models for HU22 (`sheet-music-player/13` notes, `sheet-music-9gkme/3` staves) and a `ROBOFLOW_API_KEY` secret. |
+| Q-031 | Acceptable instrument-confidence threshold (default 0.80). |
+| Q-032 | Instrument catalogue mapping from provider labels to Notara instruments. |
+| Q-033 | Which form field stores the composer. |
+| Q-034 | Whether clef and tempo are stored as score fields. |
+| Q-035 | Roboflow Active Learning project/URL and data-retention policy for uploaded crops. |
+| Q-037 | Validation metrics of slide 11 ("¿Cómo sabemos si reconoce bien?") are graphical in the course presentation and not transcribed; the team must provide them. |
+| Q-038 | Tonality source for US-027: key signature read by the vision model, inferred from the recognised notes, or both. |
+| Q-036 | US-024 rules: measurable thresholds for blur/lighting/cropping/multiple pages, and whether feedback warns, blocks or lets the user continue. |
+
 ## 7. Business Rules
 
 | ID | Rule | Related Requirements / Stories | Evidence | Status |
@@ -925,6 +1000,8 @@ acceptance or release authorization.
 ## 12. Requirements Status
 
 `READY_WITH_ASSUMPTIONS`
+
+Since v6.0 the requirements also cover MVP 3 (HU22–HU29; section 6.4). US-024 remains pending Q-036; Q-031–Q-035 are documented with safe defaults in the P06 artifacts. Recognition accuracy on a representative real-score corpus is not yet measured.
 
 The requirements cover HU01-HU21 (with CR-006 amending US-011) and retain US-001–US-019 unchanged except the approved amendment. HU11 rules and target thresholds are approved for implementation/planning; quality, latency, memory, concurrency, pinned-model and Railway evidence are not yet available. Scope approval for CR-005/006/007 is reported by the project lead; formal team approval record/date is pending documentation (Q-030). No priority or estimate is assigned to US-020 or US-021. Q-020 remains open for other decisions outside the confirmed scope; Q-012 is partially resolved (STT p95 target and initial 25-second ceiling approved; TTS targets open); Q-026 is resolved for HU12 by DEC-231. BR-013/BR-025 are approved, with the populated-field malformed/present-empty header edge case flagged before implementing that append path. Scope approval does not establish model accuracy, story acceptance or production readiness.
 

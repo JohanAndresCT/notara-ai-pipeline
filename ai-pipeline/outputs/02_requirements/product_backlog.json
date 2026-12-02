@@ -1,12 +1,12 @@
 {
   "backlog_metadata": {
     "project": "Notara",
-    "version": "5.9",
+    "version": "6.1",
     "stage": "P02",
     "status": "READY_WITH_ASSUMPTIONS",
     "source": "ai-pipeline/outputs/01_discovery/PRODUCT_VISION.md (v2.4)",
     "validation_source": "ai-pipeline/outputs/01_discovery/PRODUCT_VISION_VALIDATION.md",
-    "release": "MVP 2 - Sprint 2",
+    "release": "MVP 3 - Sprint 3",
     "additional_sources": [
       "ai-pipeline/outputs/00_context/SPRINT_2_BACKLOG_INPUT.md",
       "ai-pipeline/outputs/00_context/DECISIONS_MVP2.md",
@@ -47,7 +47,15 @@
       }
     ],
     "notes": "Canonical active items are US-001-US-021; US-001-US-019 and their existing criteria are preserved, with CR-006 adding AC-078-AC-082 to US-011. MVP 1 items US-001-US-010 are preserved; US-010 is amended by DEC-211 (AC-028 superseded by AC-029). CR-003 amends DEC-201/DEC-214 for local STT and updated notice. HU11 authorization resolves BR-013/025 and approves quality/performance/resource targets and a configurable 30/day STT quota (DEC-219); empirical acceptance and Railway evidence remain pending. Planning fields stay null; team MoSCoW and Story Points remain source data. CR-004 supersedes the CR-003 Tiny model selection with Systran/faster-whisper-base for HU11/HU12. Project lead reported team approval of CR-005/006/007 in the request received 2026-11-11; formal approval record/date remains pending documentation and is tracked above. No priority, estimate, acceptance, or release approval is inferred.",
-    "merge_note": "v5.3: merge reconciliation with pipeline/mvp2-p00-context; DEC-230-DEC-238 applied (AC-029, AC-049, AC-063 reworded; AC-077, FR-046, BR-030, BR-031 added). v5.5 reconciled P00/P01 metadata and recorded CR-005/006/007 separately. v5.6 incorporates the reported scope approvals and adds canonical stories/criteria while keeping planning fields unassigned. v5.7 adds US-027/HU27 (instrument recognition from score image or PDF) with AC-097-AC-102, BR-034, BR-035, EDGE-037-039, DEP-011, Q-031-Q-032."
+    "merge_note": "v5.3: merge reconciliation with pipeline/mvp2-p00-context; DEC-230-DEC-238 applied (AC-029, AC-049, AC-063 reworded; AC-077, FR-046, BR-030, BR-031 added). v5.5 reconciled P00/P01 metadata and recorded CR-005/006/007 separately. v5.6 incorporates the reported scope approvals and adds canonical stories/criteria while keeping planning fields unassigned. v5.7 adds US-027/HU27 (instrument recognition from score image or PDF) with AC-097-AC-102, BR-034, BR-035, EDGE-037-039, DEP-011, Q-031-Q-032.",
+    "mvp3_note": "v6.1 aligns MVP 3 with the course presentation (8 stories HU22–HU29 = US-022–US-029). Working-number stories were renumbered: US-027→US-026 (instrument), US-028→US-027 (metadata), US-029→US-028 (image preparation); US-030 split into US-022 (OMR conversion: AC-114/115/118/119/120) and US-029 (AC-116/117); US-031 merged into US-029 (AC-133/134). AC and FR IDs are preserved. Gap criteria AC-135 (tonality), AC-136 (background crop), AC-137 (side-by-side review) added. Priority and story points stay null.",
+    "superseded_items": {
+      "US-030": "split into US-022 and US-029 (v6.1)",
+      "US-031": "merged into US-029 (v6.1)",
+      "US-027 (instrument)": "renumbered US-026",
+      "US-028 (metadata)": "renumbered US-027",
+      "US-029 (pre-processing)": "renumbered US-028"
+    }
   },
   "epics": [
     {
@@ -132,6 +140,24 @@
         "OPS-002",
         "DEC-213"
       ]
+    },
+    {
+      "id": "EPIC-008",
+      "name": "Score Image Recognition (OMR)",
+      "description": "Del papel a la partitura digital: capture, recognise, review and publish scores from a photo or PDF (MVP 3, HU22–HU29).",
+      "scope": "MVP_SUPPORTING",
+      "traceability": {
+        "hu_ids": [
+          "HU22",
+          "HU23",
+          "HU24",
+          "HU25",
+          "HU26",
+          "HU27",
+          "HU28",
+          "HU29"
+        ]
+      }
     }
   ],
   "items": [
@@ -1970,143 +1996,111 @@
       }
     },
     {
-      "id": "US-029",
-      "title": "Pre-process score image for OMR",
-      "epic_id": "EPIC-002",
-      "requirement_ids": ["FR-059"],
-      "user_story": {
-        "as_a": "music student or music teacher",
-        "i_want": "the system to automatically correct and clean my score photo before recognition",
-        "so_that": "skewed, noisy, or low-contrast images are fixed and symbol detection accuracy is maximised"
-      },
-      "scope": "MVP_SUPPORTING",
-      "acceptance_criteria": [
-        {"id": "AC-109", "given": "a colour or grayscale score image", "when": "pre-processing runs", "then": "the output is a binarized black-and-white JPEG", "source": "HU29"},
-        {"id": "AC-110", "given": "an image rotated up to 15 degrees", "when": "pre-processing runs", "then": "the output image is upright", "source": "HU29"},
-        {"id": "AC-111", "given": "an image with thin staff lines and speckle noise", "when": "denoising runs", "then": "staff lines remain intact", "source": "HU29"},
-        {"id": "AC-112", "given": "any valid input", "when": "pre-processing completes", "then": "the output is valid JPEG bytes", "source": "HU29"},
-        {"id": "AC-113", "given": "a corrupt or edge-case image", "when": "a transform fails", "then": "original bytes returned and error logged", "source": "HU29"}
-      ],
-      "business_rule_ids": ["BR-034"],
-      "edge_case_ids": ["EDGE-037", "EDGE-038"],
-      "dependency_ids": ["DEP-004", "DEP-010"],
-      "open_question_ids": [],
-      "priority": null, "story_points": null, "release": null, "sprint": null,
-      "assigned_developers": [], "status": "DEFINED",
-      "traceability": {"hu_ids": ["HU29"], "decision_ids": [], "team_backlog": {}, "change_request_ids": []}
-    },
-    {
-      "id": "US-030",
-      "title": "OMR symbol detection with Roboflow and failed measure feedback",
-      "epic_id": "EPIC-002",
-      "requirement_ids": ["FR-060", "FR-061", "FR-062"],
-      "user_story": {
-        "as_a": "music student or music teacher",
-        "i_want": "to upload a score photo and have the system detect musical symbols, generate ABC notation, and tell me which measures it failed on",
-        "so_that": "I can get a starting ABC draft from a photo and know exactly which parts to re-photograph to improve the model"
-      },
-      "scope": "MVP_SUPPORTING",
-      "acceptance_criteria": [
-        {"id": "AC-114", "given": "an authenticated user uploads a pre-processed score image", "when": "the OMR endpoint runs", "then": "detected symbols are assembled into ABC notation and returned", "source": "HU30"},
-        {"id": "AC-115", "given": "the OMR returns valid ABC", "when": "the frontend receives it", "then": "ABC is placed in the textarea and format is switched to ABC; user can edit before publishing", "source": "HU30"},
-        {"id": "AC-116", "given": "one or more measures have confidence < 0.60", "when": "the OMR completes", "then": "failed measure numbers are returned and shown to the user", "source": "HU30"},
-        {"id": "AC-117", "given": "failed measures are identified", "when": "the OMR completes", "then": "image crops of failed measures are sent to Roboflow Active Learning asynchronously", "source": "HU30"},
-        {"id": "AC-118", "given": "ABC is generated from an image", "when": "it appears in the content field", "then": "a disclaimer 'El ABC generado es una aproximación. Revísalo antes de publicar.' is shown", "source": "HU30"},
-        {"id": "AC-119", "given": "Roboflow is unavailable", "when": "the OMR call fails", "then": "503 returned and content field left unchanged", "source": "HU30"},
-        {"id": "AC-120", "given": "an unauthenticated request", "when": "the endpoint is called", "then": "401 returned without running inference", "source": "HU30"}
-      ],
-      "business_rule_ids": ["BR-034", "BR-035"],
-      "edge_case_ids": ["EDGE-037", "EDGE-038", "EDGE-039"],
-      "dependency_ids": ["DEP-004", "DEP-010", "DEP-011", "DEP-013"],
-      "open_question_ids": ["Q-035"],
-      "priority": null, "story_points": null, "release": null, "sprint": null,
-      "assigned_developers": [], "status": "DEFINED",
-      "traceability": {"hu_ids": ["HU30"], "decision_ids": [], "team_backlog": {}, "change_request_ids": []}
-    },
-    {
-      "id": "US-028",
-      "title": "Extract score metadata from a score image or PDF",
-      "epic_id": "EPIC-002",
+      "id": "US-022",
+      "title": "Get a draft score from a picture",
+      "epic_id": "EPIC-008",
       "requirement_ids": [
-        "FR-056",
-        "FR-057",
-        "FR-058"
+        "FR-060",
+        "FR-063",
+        "FR-064",
+        "FR-065"
       ],
       "user_story": {
-        "as_a": "music student or music teacher",
-        "i_want": "to upload a photo or PDF of a printed score and have the system automatically pre-fill the title, composer, time signature, clef, and tempo fields",
-        "so_that": "I do not have to transcribe header information manually when creating or editing a score"
+        "as_a": "musician with a paper or printed score",
+        "i_want": "to upload or take a photo of a printed or handwritten score and get an editable ABC (or text) draft",
+        "so_that": "I do not have to transcribe it by hand"
       },
       "scope": "MVP_SUPPORTING",
       "acceptance_criteria": [
         {
-          "id": "AC-103",
-          "given": "an authenticated user uploads a valid image (JPG, PNG, WEBP) or PDF on the score create or edit page",
-          "when": "the analysis completes successfully",
-          "then": "any of title, composer, time signature (e.g. 4/4), clef (e.g. Sol, Fa, Do), and tempo (e.g. Allegro, ♩=120) that Gemini Vision can read from the score are pre-filled in their respective fields; the user can accept, edit, or clear each value before publishing",
-          "source": "HU28 AC-103"
+          "id": "AC-121",
+          "given": "an authenticated user is on the score create or edit form",
+          "when": "they choose \"Subir imagen de partitura\" or \"Tomar foto\"",
+          "then": "a preview is shown with \"Confirmar y procesar\" and \"Cancelar\"; nothing is sent before confirmation",
+          "source": "HU22 (P06.22)"
         },
         {
-          "id": "AC-104",
-          "given": "one or more metadata fields cannot be determined from the image with confidence",
-          "when": "the analysis completes",
-          "then": "only the fields that were identified are pre-filled; unrecognised fields remain at their current value and no error is shown for them",
-          "source": "HU28 AC-104"
+          "id": "AC-122",
+          "given": "the preview is shown",
+          "when": "the user confirms",
+          "then": "the image is sent once to the backend, which queries the Roboflow notes and staves models server-side and converts the detections to ABC",
+          "source": "HU22 (P06.22)"
         },
         {
-          "id": "AC-105",
-          "given": "the same file upload that triggers HU27 instrument recognition is used",
-          "when": "the analysis runs",
-          "then": "a single Gemini Vision call returns both instrument (HU27) and metadata (HU28) in one request; no second network call is made for the same file",
-          "source": "HU28 AC-105"
+          "id": "AC-123",
+          "given": "recognition succeeds",
+          "when": "the ABC is returned",
+          "then": "it is inserted in the score editor as an editable draft and the user is told to review it before publishing",
+          "source": "HU22 (P06.22)"
         },
         {
-          "id": "AC-106",
-          "given": "the AI service is unavailable, misconfigured, or exceeds the configured timeout",
-          "when": "the analysis fails",
-          "then": "the message 'El análisis no está disponible en este momento. Completa los campos manualmente' is shown, no server error reaches the user, and all fields are left unchanged",
-          "source": "HU28 AC-106"
+          "id": "AC-124",
+          "given": "the user cancels, or the image is invalid, too large, unreadable or not recognised",
+          "when": "the flow ends",
+          "then": "the existing score content is preserved and a clear Spanish message is shown",
+          "source": "HU22 (P06.22)"
         },
         {
-          "id": "AC-107",
-          "given": "metadata is extracted and pre-filled",
-          "when": "the user publishes the score",
-          "then": "all existing publication validation rules (US-004 AC-009..AC-012) apply to the pre-filled values exactly as they would to manually entered values",
-          "source": "HU28 AC-107"
+          "id": "AC-125",
+          "given": "an image is recognised",
+          "when": "the request completes",
+          "then": "the image is not stored by Notara and the Roboflow API key never reaches the browser",
+          "source": "HU22 (P06.22); BR-035"
         },
         {
-          "id": "AC-108",
-          "given": "the metadata extraction feature is used",
-          "when": "the file is sent for analysis",
-          "then": "notice M-12 (already shown by HU27) covers this call; no additional notice is required; only file content is sent to the provider and the file is not stored by Notara",
-          "source": "HU28 AC-108"
+          "id": "AC-114",
+          "given": "an authenticated user uploads a pre-processed score image",
+          "when": "the OMR endpoint runs",
+          "then": "detected symbols are assembled into ABC notation and returned",
+          "source": "HU30"
+        },
+        {
+          "id": "AC-115",
+          "given": "the OMR returns valid ABC",
+          "when": "the frontend receives it",
+          "then": "ABC is placed in the textarea and format is switched to ABC; user can edit before publishing",
+          "source": "HU30"
+        },
+        {
+          "id": "AC-118",
+          "given": "ABC is generated from an image",
+          "when": "it appears in the content field",
+          "then": "a disclaimer 'El ABC generado es una aproximación. Revísalo antes de publicar.' is shown",
+          "source": "HU30"
+        },
+        {
+          "id": "AC-119",
+          "given": "Roboflow is unavailable",
+          "when": "the OMR call fails",
+          "then": "503 returned and content field left unchanged",
+          "source": "HU30"
+        },
+        {
+          "id": "AC-120",
+          "given": "an unauthenticated request",
+          "when": "the endpoint is called",
+          "then": "401 returned without running inference",
+          "source": "HU30"
         }
       ],
       "business_rule_ids": [
         "BR-034",
         "BR-035",
-        "BR-036"
+        "BR-037"
       ],
       "edge_case_ids": [
         "EDGE-037",
-        "EDGE-038",
-        "EDGE-040",
-        "EDGE-041"
+        "EDGE-042"
       ],
       "dependency_ids": [
         "DEP-004",
-        "DEP-010",
-        "DEP-011",
-        "DEP-012"
+        "DEP-014"
       ],
-      "open_question_ids": [
-        "Q-033",
-        "Q-034"
-      ],
+      "open_question_ids": [],
       "priority": null,
       "story_points": null,
-      "release": null,
-      "sprint": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
       "assigned_developers": [],
       "status": "DEFINED",
       "traceability": {
@@ -2115,18 +2109,220 @@
           "JTBD-014"
         ],
         "hu_ids": [
-          "HU28"
+          "HU22"
         ],
         "backlog_ac_ids": [],
         "decision_ids": [],
         "team_backlog": {},
-        "change_request_ids": []
+        "change_request_ids": [],
+        "working_numbers": [
+          "HU22",
+          "HU30 (OMR conversion path)"
+        ],
+        "course_source": "Proyecto Integrador II · MVP 3 — Notara (slides 6, 12)"
       }
     },
     {
-      "id": "US-027",
-      "title": "Recognize instrument from a score image or PDF",
-      "epic_id": "EPIC-002",
+      "id": "US-023",
+      "title": "Review the recognized score and report problems",
+      "epic_id": "EPIC-008",
+      "requirement_ids": [
+        "FR-066",
+        "FR-067"
+      ],
+      "user_story": {
+        "as_a": "user who recognised a score from an image",
+        "i_want": "to report recognition errors together with the original image",
+        "so_that": "the team can review them and improve the model"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {
+          "id": "AC-126",
+          "given": "an image was recognised successfully",
+          "when": "the form is shown",
+          "then": "an orange \"Reportar un problema\" button appears beside the publish/save actions; it is absent for non-image entry",
+          "source": "HU23 (P06.23)"
+        },
+        {
+          "id": "AC-127",
+          "given": "the report dialog is open",
+          "when": "the user submits it with an optional comment",
+          "then": "the image, sanitised model outputs, merged detections, generated ABC, current content and comment are stored privately in a per-report folder marked pending manual review",
+          "source": "HU23 (P06.23)"
+        },
+        {
+          "id": "AC-128",
+          "given": "the report dialog is open",
+          "when": "the user cancels",
+          "then": "nothing is stored and the editable score is unchanged",
+          "source": "HU23 (P06.23)"
+        },
+        {
+          "id": "AC-129",
+          "given": "a report is submitted",
+          "when": "it is saved",
+          "then": "the score is not published and nothing is sent to Roboflow or any other model",
+          "source": "HU23 (P06.23); BR-038"
+        },
+        {
+          "id": "AC-137",
+          "given": "an image was recognised",
+          "when": "the user reviews the result",
+          "then": "the original photo is shown side by side with the recognised result so errors can be compared and corrected before publishing",
+          "source": "Course HU23: 'Comparar la foto original con el resultado y corregir errores'",
+          "implementation_status": "NOT_IMPLEMENTED"
+        }
+      ],
+      "business_rule_ids": [
+        "BR-038"
+      ],
+      "edge_case_ids": [
+        "EDGE-042"
+      ],
+      "dependency_ids": [
+        "DEP-014"
+      ],
+      "open_question_ids": [],
+      "priority": null,
+      "story_points": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "status": "DEFINED",
+      "traceability": {
+        "p01_elements": [
+          "NEED-016",
+          "JTBD-014"
+        ],
+        "hu_ids": [
+          "HU23"
+        ],
+        "backlog_ac_ids": [],
+        "decision_ids": [],
+        "team_backlog": {},
+        "change_request_ids": [],
+        "course_source": "Proyecto Integrador II · MVP 3 — Notara (slides 6, 12)"
+      }
+    },
+    {
+      "id": "US-024",
+      "title": "Receive feedback on photo quality",
+      "epic_id": "EPIC-008",
+      "requirement_ids": [
+        "FR-068"
+      ],
+      "user_story": {
+        "as_a": "user taking a photo of a score",
+        "i_want": "to be told if the photo is blurred, poorly lit, cropped or has multiple pages",
+        "so_that": "I can retake it before recognition"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {
+          "id": "AC-130",
+          "given": "PROVISIONAL — a score photo is provided",
+          "when": "it is assessed before recognition",
+          "then": "actionable Spanish feedback is shown for each supported issue, following the approved warn/block/continue rule",
+          "source": "HU24 (P06.24); pending Q-036"
+        }
+      ],
+      "business_rule_ids": [
+        "BR-037"
+      ],
+      "edge_case_ids": [
+        "EDGE-043"
+      ],
+      "dependency_ids": [
+        "DEP-014"
+      ],
+      "open_question_ids": [
+        "Q-036"
+      ],
+      "priority": null,
+      "story_points": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "status": "DEFINED_PENDING_DECISIONS",
+      "traceability": {
+        "p01_elements": [
+          "NEED-016",
+          "JTBD-014"
+        ],
+        "hu_ids": [
+          "HU24"
+        ],
+        "backlog_ac_ids": [],
+        "decision_ids": [],
+        "team_backlog": {},
+        "change_request_ids": [],
+        "course_source": "Proyecto Integrador II · MVP 3 — Notara (slides 6, 12)"
+      }
+    },
+    {
+      "id": "US-025",
+      "title": "Publish the recognized score",
+      "epic_id": "EPIC-008",
+      "requirement_ids": [
+        "FR-069"
+      ],
+      "user_story": {
+        "as_a": "user who corrected a recognised score",
+        "i_want": "to publish it as a normal Notara score with title, instrument and description",
+        "so_that": "others can discover and play it"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {
+          "id": "AC-131",
+          "given": "a recognised ABC draft has been reviewed",
+          "when": "the user publishes it with the normal publish action",
+          "then": "one ordinary score is created through the existing endpoint with the existing validation, ownership and feed/detail behaviour",
+          "source": "HU25 (P06.25)"
+        },
+        {
+          "id": "AC-132",
+          "given": "a recognised draft is published",
+          "when": "publication completes",
+          "then": "no image, model output or report data is attached and no report is submitted implicitly",
+          "source": "HU25 (P06.25); BR-038"
+        }
+      ],
+      "business_rule_ids": [
+        "BR-036",
+        "BR-037"
+      ],
+      "edge_case_ids": [],
+      "dependency_ids": [
+        "DEP-014"
+      ],
+      "open_question_ids": [],
+      "priority": null,
+      "story_points": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "status": "DEFINED",
+      "traceability": {
+        "p01_elements": [
+          "NEED-016",
+          "JTBD-014"
+        ],
+        "hu_ids": [
+          "HU25"
+        ],
+        "backlog_ac_ids": [],
+        "decision_ids": [],
+        "team_backlog": {},
+        "change_request_ids": [],
+        "course_source": "Proyecto Integrador II · MVP 3 — Notara (slides 6, 12)"
+      }
+    },
+    {
+      "id": "US-026",
+      "title": "Suggest the instrument from a score image or PDF",
+      "epic_id": "EPIC-008",
       "requirement_ids": [
         "FR-053",
         "FR-054",
@@ -2134,7 +2330,7 @@
       ],
       "user_story": {
         "as_a": "music student or music teacher",
-        "i_want": "to upload a photo or PDF of a printed score and have the system identify the instrument it is written for",
+        "i_want": "to upload a photo or PDF of a printed score and have the system identify the instrument it is written for (inferred from clef, range and layout of the score)",
         "so_that": "I can tag and filter the score correctly without having to identify it manually"
       },
       "scope": "MVP_SUPPORTING",
@@ -2202,8 +2398,121 @@
       ],
       "priority": null,
       "story_points": null,
-      "release": null,
-      "sprint": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "status": "DEFINED",
+      "traceability": {
+        "p01_elements": [
+          "NEED-016",
+          "JTBD-014"
+        ],
+        "hu_ids": [
+          "HU26"
+        ],
+        "backlog_ac_ids": [],
+        "decision_ids": [],
+        "team_backlog": {},
+        "change_request_ids": [],
+        "working_numbers": [
+          "HU27"
+        ],
+        "course_source": "Proyecto Integrador II · MVP 3 — Notara (slides 6, 7, 12)"
+      }
+    },
+    {
+      "id": "US-027",
+      "title": "Extract score metadata (title, composer, key) from the image",
+      "epic_id": "EPIC-008",
+      "requirement_ids": [
+        "FR-056",
+        "FR-057",
+        "FR-058"
+      ],
+      "user_story": {
+        "as_a": "music student or music teacher",
+        "i_want": "to upload a photo or PDF of a printed score and have the system automatically pre-fill the title, composer, time signature, clef, and tempo fields",
+        "so_that": "I do not have to transcribe header information manually when creating or editing a score"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {
+          "id": "AC-103",
+          "given": "an authenticated user uploads a valid image (JPG, PNG, WEBP) or PDF on the score create or edit page",
+          "when": "the analysis completes successfully",
+          "then": "any of title, composer, time signature (e.g. 4/4), clef (e.g. Sol, Fa, Do), and tempo (e.g. Allegro, ♩=120) that Gemini Vision can read from the score are pre-filled in their respective fields; the user can accept, edit, or clear each value before publishing",
+          "source": "HU28 AC-103"
+        },
+        {
+          "id": "AC-104",
+          "given": "one or more metadata fields cannot be determined from the image with confidence",
+          "when": "the analysis completes",
+          "then": "only the fields that were identified are pre-filled; unrecognised fields remain at their current value and no error is shown for them",
+          "source": "HU28 AC-104"
+        },
+        {
+          "id": "AC-105",
+          "given": "the same file upload that triggers HU27 instrument recognition is used",
+          "when": "the analysis runs",
+          "then": "a single Gemini Vision call returns both instrument (HU27) and metadata (HU28) in one request; no second network call is made for the same file",
+          "source": "HU28 AC-105"
+        },
+        {
+          "id": "AC-106",
+          "given": "the AI service is unavailable, misconfigured, or exceeds the configured timeout",
+          "when": "the analysis fails",
+          "then": "the message 'El análisis no está disponible en este momento. Completa los campos manualmente' is shown, no server error reaches the user, and all fields are left unchanged",
+          "source": "HU28 AC-106"
+        },
+        {
+          "id": "AC-107",
+          "given": "metadata is extracted and pre-filled",
+          "when": "the user publishes the score",
+          "then": "all existing publication validation rules (US-004 AC-009..AC-012) apply to the pre-filled values exactly as they would to manually entered values",
+          "source": "HU28 AC-107"
+        },
+        {
+          "id": "AC-108",
+          "given": "the metadata extraction feature is used",
+          "when": "the file is sent for analysis",
+          "then": "notice M-12 (already shown by HU27) covers this call; no additional notice is required; only file content is sent to the provider and the file is not stored by Notara",
+          "source": "HU28 AC-108"
+        },
+        {
+          "id": "AC-135",
+          "given": "a score image whose key signature or tonality is legible",
+          "when": "metadata is extracted",
+          "then": "the tonality (key) is identified and offered to the user alongside title and composer",
+          "source": "Course HU27: 'Rellenar título, compositor y tonalidad'",
+          "implementation_status": "NOT_IMPLEMENTED"
+        }
+      ],
+      "business_rule_ids": [
+        "BR-034",
+        "BR-035",
+        "BR-036"
+      ],
+      "edge_case_ids": [
+        "EDGE-037",
+        "EDGE-038",
+        "EDGE-040",
+        "EDGE-041"
+      ],
+      "dependency_ids": [
+        "DEP-004",
+        "DEP-010",
+        "DEP-011",
+        "DEP-012"
+      ],
+      "open_question_ids": [
+        "Q-033",
+        "Q-034",
+        "Q-038"
+      ],
+      "priority": null,
+      "story_points": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
       "assigned_developers": [],
       "status": "DEFINED",
       "traceability": {
@@ -2217,7 +2526,189 @@
         "backlog_ac_ids": [],
         "decision_ids": [],
         "team_backlog": {},
-        "change_request_ids": []
+        "change_request_ids": [],
+        "working_numbers": [
+          "HU28"
+        ],
+        "course_source": "Proyecto Integrador II · MVP 3 — Notara (slides 6, 7, 12)"
+      }
+    },
+    {
+      "id": "US-028",
+      "title": "Prepare the image (edges, background crop, deskew)",
+      "epic_id": "EPIC-008",
+      "requirement_ids": [
+        "FR-059"
+      ],
+      "user_story": {
+        "as_a": "music student or music teacher",
+        "i_want": "the system to automatically correct and clean my score photo before recognition",
+        "so_that": "skewed, noisy, or low-contrast images are fixed and symbol detection accuracy is maximised"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {
+          "id": "AC-109",
+          "given": "a colour or grayscale score image",
+          "when": "pre-processing runs",
+          "then": "the output is a binarized black-and-white JPEG",
+          "source": "HU29"
+        },
+        {
+          "id": "AC-110",
+          "given": "an image rotated up to 15 degrees",
+          "when": "pre-processing runs",
+          "then": "the output image is upright",
+          "source": "HU29"
+        },
+        {
+          "id": "AC-111",
+          "given": "an image with thin staff lines and speckle noise",
+          "when": "denoising runs",
+          "then": "staff lines remain intact",
+          "source": "HU29"
+        },
+        {
+          "id": "AC-112",
+          "given": "any valid input",
+          "when": "pre-processing completes",
+          "then": "the output is valid JPEG bytes",
+          "source": "HU29"
+        },
+        {
+          "id": "AC-113",
+          "given": "a corrupt or edge-case image",
+          "when": "a transform fails",
+          "then": "original bytes returned and error logged",
+          "source": "HU29"
+        },
+        {
+          "id": "AC-136",
+          "given": "a photo with background around the page",
+          "when": "it is prepared for recognition",
+          "then": "the page edges are detected and the background is cropped (perspective corrected) before recognition",
+          "source": "Course HU28: 'Detectar bordes, recortar el fondo y enderezar'",
+          "implementation_status": "PARTIAL — uniform border crop only, no page/perspective detection"
+        }
+      ],
+      "business_rule_ids": [
+        "BR-034"
+      ],
+      "edge_case_ids": [
+        "EDGE-037",
+        "EDGE-038"
+      ],
+      "dependency_ids": [
+        "DEP-004",
+        "DEP-010"
+      ],
+      "open_question_ids": [],
+      "priority": null,
+      "story_points": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "status": "DEFINED",
+      "traceability": {
+        "hu_ids": [
+          "HU28"
+        ],
+        "decision_ids": [],
+        "team_backlog": {},
+        "change_request_ids": [],
+        "working_numbers": [
+          "HU29"
+        ],
+        "course_source": "Proyecto Integrador II · MVP 3 — Notara (slides 6, 7, 12)"
+      }
+    },
+    {
+      "id": "US-029",
+      "title": "Locate recognition uncertainty",
+      "epic_id": "EPIC-008",
+      "requirement_ids": [
+        "FR-061",
+        "FR-062",
+        "FR-070"
+      ],
+      "user_story": {
+        "as_a": "user reviewing a recognised score",
+        "i_want": "the measures or regions recognised with low confidence to be highlighted",
+        "so_that": "I know where to check and correct the result"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {
+          "id": "AC-116",
+          "given": "one or more measures have confidence < 0.60",
+          "when": "the OMR completes",
+          "then": "failed measure numbers are returned and shown to the user",
+          "source": "HU30"
+        },
+        {
+          "id": "AC-117",
+          "given": "failed measures are identified",
+          "when": "the OMR completes",
+          "then": "image crops of failed measures are sent to Roboflow Active Learning asynchronously",
+          "source": "HU30"
+        },
+        {
+          "id": "AC-133",
+          "given": "an OMR scan returns failed measures",
+          "when": "the result is shown",
+          "then": "the scanned image is displayed with rectangles over each low-confidence measure and a list of the regions to review",
+          "source": "HU31 (hu31-plan)"
+        },
+        {
+          "id": "AC-134",
+          "given": "an OMR scan has no failed measures or fails",
+          "when": "the result is shown",
+          "then": "no overlay is drawn and the temporary image URL is released",
+          "source": "HU31 (hu31-plan)"
+        }
+      ],
+      "business_rule_ids": [
+        "BR-037"
+      ],
+      "edge_case_ids": [
+        "EDGE-037",
+        "EDGE-038",
+        "EDGE-039",
+        "EDGE-043"
+      ],
+      "dependency_ids": [
+        "DEP-004",
+        "DEP-010",
+        "DEP-011",
+        "DEP-013",
+        "DEP-014"
+      ],
+      "open_question_ids": [
+        "Q-035"
+      ],
+      "priority": null,
+      "story_points": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "status": "DEFINED",
+      "traceability": {
+        "p01_elements": [
+          "NEED-016",
+          "JTBD-014"
+        ],
+        "hu_ids": [
+          "HU29"
+        ],
+        "backlog_ac_ids": [],
+        "decision_ids": [],
+        "team_backlog": {},
+        "change_request_ids": [],
+        "working_numbers": [
+          "HU30",
+          "HU31"
+        ],
+        "course_source": "Proyecto Integrador II · MVP 3 — Notara (slides 6, 7, 12)"
       }
     }
   ]

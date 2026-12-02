@@ -93,3 +93,15 @@ La validación P06 conservada afirma que backend/PostgreSQL no existen, en contr
 - `prompts/08_cicd/P08_cicd.md` v2.0 → `CICD_IMPLEMENTATION.md` y `DEPLOYMENT_GUIDE.md` (Run 2); cambios en `.github/workflows/ci.yml` y `.env.example`.
 - `prompts/08_cicd/P08_validation.md` v2.0 → `CICD_VALIDATION.md` (Run 2): `READY_WITH_WARNINGS`; hallazgo crítico de secreto versionado, mitigado en el árbol, rotación pendiente.
 - Sin despliegue, sin recursos facturables, sin llamadas a proveedores.
+
+## Ejecución del pipeline v3.0 — MVP 3 (2026-12-02)
+
+- P08 v3.0 + P08_validation v3.0: `BLOCKED` — producción responde 404 en `/api/v1/scores/omr/`; falta conectar el repo al servicio Railway.
+- Prompts expandidos a v3.0 (`MVP 3 incremental mode`); `SYSTEM_PROMPT.md` regla 9.
+
+## Alineación con la presentación del curso — MVP 3 (2026-12-02)
+
+- Fuente oficial: presentación *Proyecto Integrador II · MVP 3 — Notara* → `00_context/SPRINT_3_BACKLOG_INPUT.md` (8 HU, HU22–HU29).
+- Encabezados de prompts y outputs pasan de *Release: MVP 2* a *MVP 3 — Sprint 3*; Input B de P00 = `SPRINT_3_BACKLOG_INPUT.md`.
+- Renumeración: "HU27"→HU26 (instrumento), "HU28"→HU27 (metadatos), "HU29"→HU28 (preparar imagen), "HU30"+"HU31"→HU29 (incertidumbre; la conversión OMR pasa a HU22). IDs de AC/FR preservados.
+- Brechas registradas frente al curso: tonalidad (AC-135), recorte de fondo (AC-136), vista lado a lado (AC-137), métricas de la diapositiva 11 (Q-037).

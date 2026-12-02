@@ -1,5 +1,7 @@
 # P10 Independent Evaluation Validation
 
+> **Current release:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, source: course presentation). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
 - **Stage:** P10 - Evaluation
 - **Validation date:** 2026-11-11
 - **Decision:** `PASS_WITH_WARNINGS`
@@ -133,3 +135,15 @@ or deployment was invoked for this documentary reconciliation.
 | P10-VAL-MVP2-08 | Removed features (sung voice, "Voz" instrument) absent from the evaluation | PASS |
 
 **Decision:** evaluation valid; verdict `NEEDS_ITERATION` justified by EVAL-010 and pending manual acceptance.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — P10_validation v3.0
+
+- **Resultado:** `PASS_WITH_WARNINGS`
+
+| Check | Resultado | Detalle |
+|---|---|---|
+| EVAL-VAL-301 Métricas Run 3 consistentes con P06/P07 | PASS | `eval_metrics.json › mvp3_run`: 177 tests, 0 fallos (3 antes de P07); (corregido: 4 implementadas, 3 parciales y 1 sin implementar de 8 HU oficiales), 1 cubierta por flujo existente, 1 no implementada. |
+| EVAL-VAL-302 Checks simulados o no ejecutados no cuentan como PASS | PASS | Cámara física, overlay en navegador, corpus real y despliegue figuran como NOT_RUN/BLOCKED. |
+| EVAL-VAL-303 Veredicto coherente con la evidencia | PASS | `NEEDS_ITERATION`: falta despliegue y medición de precisión real. |
+| EVAL-VAL-304 Recomendaciones priorizadas y accionables | PASS | 5 recomendaciones; la #1 (tests) ya se cerró en P07. |
+| EVAL-VAL-305 Precisión del reconocimiento medida | WARN | Solo una muestra sintética (HU22 8/8 compases; the OMR path (HU22/HU29) 11/12 con baja confianza). |

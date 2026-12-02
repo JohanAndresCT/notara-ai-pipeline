@@ -16,12 +16,13 @@
 | 4.4 | MVP 2 | Merge reconciliation: CONFLICT-ARCH-201-203 resolved (DEC-230, DEC-231, DEC-233); `Comment.body` 1,000 for `VOICE`; tutor adds key (DEC-236) and keeps the header transport (DEC-234); 25 s STT ceiling and 20 s TTS attempts approved as initial values (DEC-232). HU11 runtime profile unchanged. |
 | 4.5 | MVP 2 | Reconciles P00–P04 source versions and records current CR-005/006/007 code as pending-scope implementation, not as approved architecture. |
 | 4.6 | MVP 2 | Reconciles the reported CR-005/006/007 scope approvals with P02 v5.6; maps existing DDSP/instrument playback, Gemini normalization, and Gemini Live tutor implementation. Formal approval record/date and architecture acceptance remain pending documentation/review. |
+| 5.0 | MVP 3 | Sprint 3 addendum (as-built): image-recognition components, ADR-016–ADR-021 (server-side providers, in-memory images, detection + in-house ABC conversion, Gemini Vision, two recognition paths, draft-only output) and runtime requirements. |
 
 ## 1. Document Metadata
 
 - **Project:** Notara
-- **Version:** 4.6
-- **Release:** MVP 2 - Sprint 2 (Audio, Voice and TTS/STT)
+- **Version:** 5.1
+- **Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 - **Stage:** P05 - Architecture
 - **Status:** `READY_WITH_WARNINGS`
 - **Sources:**
@@ -520,3 +521,41 @@ proof that all architecture constraints, token security, reliability,
 accessibility, or story criteria pass. Existing ADRs are not silently expanded.
 No live provider call, deployment, or release approval is authorized by this
 addendum.
+
+## Addendum — MVP 3 — Sprint 3 architecture (as-built, 2026-12-02)
+
+### Course conceptual pipeline (slide 9) → as-built mapping
+
+| Course stage | Purpose (course) | As-built component | Stories |
+|---|---|---|---|
+| Procesamiento | Quality, edges, crop and deskew | `preprocessing.py` (OpenCV); quality feedback not built | US-028, US-024 |
+| OMR + OCR | Musical symbols and page text | Roboflow notes/staves + `note_analysis.py` (OMR); `omr.py` (`music-score-detail/8`); Gemini Vision reads text (title, composer) | US-022, US-026, US-027 |
+| Interpretación | ABC, metadata and uncertainty regions | `abc_builder.py` / `_assemble_abc` (ABC); Gemini JSON (metadata); `failed_measures` + `failed_regions` (uncertainty) | US-022, US-027, US-029 |
+
+Base kept from MVP 2: React + TypeScript · Django/DRF · PostgreSQL · Railway (course slide 9). The course marks providers as "not yet confirmed"; the choices above are as-built and recorded as ADR-018/ADR-019.
+
+### Components
+
+```
+Browser (React)                     Django `scores` app                         External
+ScoreImageImporter ── POST recognize-image ─▶ image_recognition.py ─┬─▶ Roboflow notes  (sheet-music-player/13)
+                                              abc_builder / note_analysis (OpenCV) └─▶ Roboflow staves (sheet-music-9gkme/3)
+ScoreRecognitionReport ─ POST recognition-reports ─▶ recognition_reports.py ─▶ SCORE_RECOGNITION_REPORTS_DIR (private volume)
+InstrumentRecognizer ── POST recognize-instrument ─▶ instrument_recognition.py ─▶ Gemini Vision (one call: instrument + metadata)
+ScoreScanner (canvas) ── POST omr ─▶ omr.py ─▶ preprocessing.py (OpenCV) ─▶ Roboflow OMR (music-score-detail/8) [+ Active Learning]
+```
+
+### Decisions
+
+| ADR | Decision | Rationale |
+|---|---|---|
+| ADR-016 | All provider calls are server-side; keys only in environment variables. | Keys never reach the browser (BR-035). |
+| ADR-017 | Images and PDFs are processed in memory; no persistence except explicit HU23 reports in a private directory. | Privacy and storage cost (BR-035, BR-038). |
+| ADR-018 | Detection-only Roboflow models + in-house conversion to ABC (OpenCV analysis of note heads, stems, flags, dots; two models merged for notes and staves). | No hosted model returns ABC; the generic `music-note` class lacks duration. |
+| ADR-019 | Gemini Vision (structured JSON schema) for instrument and metadata, replacing a Roboflow classifier. | No suitable instrument-classification model; one call covers HU26 and HU27. |
+| ADR-020 | Two recognition paths kept: HU22 (two-model + OpenCV, higher accuracy) and the OMR path (single OMR model with per-measure confidence and HU29 overlay). | the OMR path (HU22/HU29) provides explicit uncertainty; consolidation is a follow-up decision. |
+| ADR-021 | Recognition output is always an editable draft published through the normal US-004 flow. | BR-036/BR-037; no new score type. |
+
+### Runtime requirements
+
+`opencv-python` needs `libgl1` and `libglib2.0-0`; `pdf2image` needs `poppler-utils` (Dockerfile, commit `4ecb0c8`). New env vars are listed in `06_implementation/IMPLEMENTATION_LOG_MVP3.md` §4. Memory: OpenCV + Whisper Base share the 1 GiB Railway service — to be measured.

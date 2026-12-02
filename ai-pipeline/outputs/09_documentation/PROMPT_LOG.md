@@ -62,3 +62,15 @@
 
 - `prompts/09_documentation/P09_documentation.md` v2.0 → README y `docs/` actualizados; `DOCUMENTATION_REPORT.md` Run 2.
 - `prompts/09_documentation/P09_validation.md` v2.0 → `DOCUMENTATION_VALIDATION.md` Run 2.
+
+## Ejecución del pipeline v3.0 — MVP 3 (2026-12-02)
+
+- P09 v3.0 + P09_validation v3.0: `USER_GUIDE.md` amplía HU28–HU29 y HU25; sin claves filtradas. `PASS_WITH_WARNINGS`.
+- Prompts expandidos a v3.0 (`MVP 3 incremental mode`); `SYSTEM_PROMPT.md` regla 9.
+
+## Alineación con la presentación del curso — MVP 3 (2026-12-02)
+
+- Fuente oficial: presentación *Proyecto Integrador II · MVP 3 — Notara* → `00_context/SPRINT_3_BACKLOG_INPUT.md` (8 HU, HU22–HU29).
+- Encabezados de prompts y outputs pasan de *Release: MVP 2* a *MVP 3 — Sprint 3*; Input B de P00 = `SPRINT_3_BACKLOG_INPUT.md`.
+- Renumeración: "HU27"→HU26 (instrumento), "HU28"→HU27 (metadatos), "HU29"→HU28 (preparar imagen), "HU30"+"HU31"→HU29 (incertidumbre; la conversión OMR pasa a HU22). IDs de AC/FR preservados.
+- Brechas registradas frente al curso: tonalidad (AC-135), recorte de fondo (AC-136), vista lado a lado (AC-137), métricas de la diapositiva 11 (Q-037).

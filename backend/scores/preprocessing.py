@@ -52,6 +52,20 @@ def preprocess_score_image(image_bytes: bytes) -> bytes:
         return image_bytes
 
 
+def _normalize_rect_angle(angle: float) -> float:
+    """Map a cv2.minAreaRect angle to (-45, 45] degrees.
+
+    OpenCV < 4.5 returns angles in [-90, 0); OpenCV >= 4.5 returns [0, 90).
+    A near-horizontal staff can therefore come back as ~-90, ~0 or ~90 for the
+    same tilt; folding both conventions into (-45, 45] keeps the sign usable.
+    """
+    if angle > 45:
+        return angle - 90
+    if angle <= -45:
+        return angle + 90
+    return angle
+
+
 def _deskew(gray: np.ndarray) -> np.ndarray:
     """Correct rotation up to ±15° using minAreaRect on thresholded contours."""
     try:
@@ -60,9 +74,7 @@ def _deskew(gray: np.ndarray) -> np.ndarray:
         coords = np.column_stack(np.where(thresh > 0))
         if len(coords) < 10:
             return gray
-        angle = cv2.minAreaRect(coords)[-1]
-        if angle < -45:
-            angle = 90 + angle
+        angle = _normalize_rect_angle(cv2.minAreaRect(coords)[-1])
         if abs(angle) > 15:
             return gray  # skip extreme angles
         h, w = gray.shape

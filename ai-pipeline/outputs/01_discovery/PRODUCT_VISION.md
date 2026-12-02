@@ -1,9 +1,11 @@
 # Product Vision
 
+> **Current release:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, source: course presentation). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
 **Project:** Notara
 **Stage:** P01 — Product Discovery
-**Version:** 2.4
-**Release:** MVP 2 — Sprint 2 (Audio, Voice and TTS/STT)
+**Version:** 3.0
+**Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 **Supersedes:** Version 2.2 (HU14 wording), version 2.1, version 2.0 (MVP 2, decisions pending) and version 1.0 (MVP 1, tag `v1.0.0`)
 **Mode:** Incremental. MVP 1 content is preserved; MVP 2 content is added and marked.
 **Change Requests:** CR-001 — voice and audio (Annex A); CR-002 — `.abc` file loading (Annex B); CR-005–CR-007 — approved for product scope per project-lead confirmation received 2026-11-11; formal approval details pending documentation.
@@ -549,3 +551,12 @@ participant list were not supplied and remain pending documentation. This
 scope approval is not implementation acceptance, test evidence, a sprint
 commitment, or deployment authorization. Q-020 remains open for other MVP 2
 decisions not covered by this confirmation.
+
+## Addendum — MVP 3 — Sprint 3 vision update (2026-12-02)
+
+OMR / image recognition, listed above as the future MVP 3 phase (FUT-002), is now the active Sprint 3 scope. The product owner requested HU22–HU29 (prompts `P06.22`–`P06.25`, `P06.X_US-027`–`US-030` (working numbers), `.agents/tasks/hu31-plan.md`). New external dependencies: **Roboflow Serverless** (symbol detection) and **Gemini Vision** (instrument and metadata). Images are processed in memory and not stored, except explicit problem reports (HU23). HU26 has no source. Requirements: `02_requirements/REQUIREMENTS.md` v6.0 §6.4.
+
+| Element | MVP 3 contribution |
+|---|---|
+| NEED-016 / JTBD-014 | Digitise a paper score without transcribing it by hand: photo → editable ABC draft, instrument and metadata pre-filled. |
+| Success signal (proposed, not baselined) | Share of recognised drafts published after review; share of measures flagged low-confidence; number of HU23 reports per 100 recognitions. |

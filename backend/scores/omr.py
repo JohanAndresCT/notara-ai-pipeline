@@ -24,6 +24,8 @@ from .preprocessing import preprocess_score_image
 logger = logging.getLogger(__name__)
 
 LOW_CONF_THRESHOLD = 0.60
+# Vertical tolerance (px) for attaching a barline to a staff system.
+SYSTEM_BARLINE_MARGIN = 60
 
 # ---------------------------------------------------------------------------
 # Class mappings for model: music-score-detail/8 (s-workspace-epp7e)
@@ -180,34 +182,17 @@ def _group_into_measures(predictions: list) -> list[list]:
     """Group predictions into measures.
 
     Strategy:
-    1. Try barline-based grouping first. If barlines are found, use them.
-    2. Fall back to horizontal-strip grouping: cluster predictions into
-       staff systems by their Y coordinate, then split each system into
-       equal-width columns as a proxy for measures.
+    1. Cluster symbols into staff systems by their Y coordinate, so barlines
+       of one staff never split the symbols of another.
+    2. Within each system, split at the barlines that belong to it (one
+       barline is enough to separate two measures).
+    3. A system without barlines is split into equal-width columns as a
+       proxy for measures.
     """
     if not predictions:
         return [[]]
 
-    barlines = sorted(
-        (p for p in predictions if p.get("class") in BARLINE_CLASSES),
-        key=lambda p: p["x"],
-    )
-
-    if len(barlines) >= 2:
-        # Enough barlines — use them as boundaries
-        boundaries = [0] + [b["x"] for b in barlines] + [float("inf")]
-        measures = []
-        for i in range(len(boundaries) - 1):
-            left, right = boundaries[i], boundaries[i + 1]
-            measure = [
-                p for p in predictions
-                if p.get("class") not in BARLINE_CLASSES and left <= p["x"] < right
-            ]
-            if measure:
-                measures.append(sorted(measure, key=lambda p: p["x"]))
-        return measures or [[]]
-
-    # Fallback: cluster by Y into staff systems, then split each into columns
+    barlines = [p for p in predictions if p.get("class") in BARLINE_CLASSES]
     non_barline = [p for p in predictions if p.get("class") not in BARLINE_CLASSES]
     if not non_barline:
         return [[]]
@@ -224,11 +209,22 @@ def _group_into_measures(predictions: list) -> list[list]:
             current_system.append(p)
     systems.append(current_system)
 
-    # Split each system into ~4 equal columns (approximate measures)
     measures = []
     for system in systems:
         if not system:
             continue
+        ys = [p["y"] for p in system]
+        y_lo = min(ys) - SYSTEM_BARLINE_MARGIN
+        y_hi = max(ys) + SYSTEM_BARLINE_MARGIN
+        system_bars = sorted(b["x"] for b in barlines if y_lo <= b["y"] <= y_hi)
+        if system_bars:
+            bounds = [float("-inf")] + system_bars + [float("inf")]
+            for left, right in zip(bounds, bounds[1:]):
+                measure = [p for p in system if left <= p["x"] < right]
+                if measure:
+                    measures.append(sorted(measure, key=lambda p: p["x"]))
+            continue
+        # No barline for this system: split into equal columns (approximate measures)
         xs = [p["x"] for p in system]
         x_min, x_max = min(xs), max(xs)
         span = x_max - x_min

@@ -206,7 +206,8 @@ def call_gemini_vision(image_bytes: bytes) -> dict:
             "temperature": 0,
             "maxOutputTokens": 1024,
             "responseMimeType": "application/json",
-            "thinkingConfig": {"thinkingBudget": 0},
+            # Gemini 3.x rejects thinkingBudget=0 (HTTP 400); use the minimal level.
+            "thinkingConfig": {"thinkingLevel": "minimal"},
             "responseSchema": {
                 "type": "OBJECT",
                 "properties": {

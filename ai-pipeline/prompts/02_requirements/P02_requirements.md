@@ -1,10 +1,10 @@
 # P02 - Requirements Engineering
 
-**Version:** 2.1
+**Version:** 3.0
 **Stage:** P02 - Requirements Engineering
 **Type:** Generation Prompt
 **Project:** Notara
-**Release covered:** MVP 2 - Sprint 2 (Audio, Voice and TTS/STT), incremental update of MVP 1
+**Release covered:** MVP 3 — Sprint 3 (Del papel a la partitura digital: score image recognition, HU22–HU29), incremental over MVP 1 and MVP 2
 **Previous Stage:** P01 - Product Discovery
 **Next Stage:** P03 - Planning
 
@@ -15,6 +15,7 @@
 | 1.0 | Requirements for MVP 1 (HU01-HU10). Audio, voice, OMR excluded. |
 | 2.0 | Incremental mode for MVP 2. HU11-HU19 in scope (CR-001, CR-002). Adds the Sprint 2 backlog and the MVP 2 decision log as inputs (P01 warning DISC-VAL-202). Exclusions on audio and voice apply only to MVP 1 content; OMR and image uploads stay excluded. Team-provided MoSCoW and Story Points are recorded as source data, not as P02 planning. |
 | 2.1 | Removed state that belonged to a specific run (decision ranges, ID ranges, provisional estimates, open rules). The prompt now refers to the current content of its inputs (`DECISIONS_MVP2.md`, the latest upstream artifacts) so it stays valid when decisions are added. |
+| 3.0 | MVP 3 incremental mode (Sprint 3), aligned with the course presentation: 8 stories HU22–HU29 (US-022–US-029), release header and Input B switched to `SPRINT_3_BACKLOG_INPUT.md`, course out-of-scope list and working-number mapping added; MVP 2 OMR exclusions limited to MVP 2 content. |
 
 ## 1. Purpose
 
@@ -63,7 +64,7 @@ You must not invent musical rules, roles, moderation, account recovery, performa
 - **Users:** USER-001-USER-003; no differentiated roles.
 - **MVP 1 content rules** (unchanged): `.abc` and plain text; non-empty; at most 1,000 characters; basic ABC validation (`X:`, `T:`, `M:`, `L:`, `K:` and a musical line); free plain text; line breaks and format shown; title, instrument, description and content required.
 - **MVP 2 capabilities:** HU11 dictation, HU12 voice comments, HU13 spoken solfege, HU14 audio tutor, HU15 instrument playback, HU16 audio cache, HU17 voice fallback, HU18 MP3 download, HU19 `.abc` file loading, as refined by every decision in `DECISIONS_MVP2.md`.
-- **Excluded:** OMR, image uploads, differentiated roles, sung solfege, mixed voice+instrument MP3, server-side instrument synthesis, storing loaded files, languages other than Spanish.
+- **Excluded:** (OMR and image uploads are excluded for MVP 2 only; MVP 3 brings them into scope) differentiated roles, sung solfege, mixed voice+instrument MP3, server-side instrument synthesis, storing loaded files, languages other than Spanish.
 
 ## 6. Classification
 
@@ -122,3 +123,28 @@ Valid JSON with the version 1.0 shape (`backlog_metadata`, `epics`, `items`). Ea
 ## 11. Failure conditions and transition
 
 `BLOCKED` if the vision is unavailable, P01 is blocking, or a contradiction prevents reliable requirements. Otherwise the artifacts go to P02 validation; after it, P03 alone decides priority, points, releases, sprints and assignments.
+
+---
+
+## MVP 3 incremental mode (Sprint 3, v3.0)
+
+This section prevails over the MVP 2 rules above wherever they conflict about OMR or image upload, for MVP 3 stories only.
+
+**Scope (official, course presentation *Proyecto Integrador II · MVP 3 — Notara*).** MVP 3 / Sprint 3 = EPIC-008, 8 stories HU22–HU29: US-022 Foto → borrador, US-023 Revisión y corrección, US-024 Calidad de captura, US-025 Publicación, US-026 Sugerir instrumento, US-027 Extraer metadatos (título, compositor, tonalidad), US-028 Preparar la imagen (bordes, recorte de fondo, enderezado), US-029 Localizar incertidumbre. Four moments: Capturar → Reconocer → Revisar → Publicar. Input: `ai-pipeline/outputs/00_context/SPRINT_3_BACKLOG_INPUT.md`.
+**Working-number mapping.** Commits, `P06.X_*` prompts and `.agents/tasks/` use working numbers: "HU27"→HU26, "HU28"→HU27, "HU29"→HU28, "HU30"→HU22 (OMR conversion) + HU29 (failed measures), "HU31"→HU29 (overlay). Always report the **official** number; cite the working number only to locate evidence.
+**Out of scope (course).** Replacing professional notation software; guaranteeing fully accurate recognition; complex orchestral works or long multi-page documents; removing user review/validation; advanced composition/professional editing tools. Also: model training pipelines and storing images outside explicit US-023 reports.
+**Providers.** The course leaves providers "not yet confirmed"; as-built: Roboflow Serverless (notes, staves, `music-score-detail/8`), Gemini Vision (instrument + metadata, OCR role), OpenCV/NumPy, pdf2image/Poppler. Keys server-side; tests mock providers; real-provider checks are `MANUAL_EXECUTED` and never print keys.
+**Do not invent** Story Points, MoSCoW, priorities, assignees, approval dates or the validation metrics of slide 11 (graphical, not transcribed → Q-037). Known gaps to report, not hide: US-024 not implemented; US-027 does not extract *tonalidad*; US-023 lacks a side-by-side photo/result view; US-028 lacks background/perspective crop.
+
+**Additional inputs (MVP 3)**
+
+- `ai-pipeline/outputs/00_context/SPRINT_3_BACKLOG_INPUT.md` (official scope, from the course presentation *Proyecto Integrador II · MVP 3 — Notara*)
+- Story prompts `P06.22`–`P06.25` and `prompts/06_implementation/P06.X_*` (working numbers), `.agents/tasks/hu27-*`…`hu31-*`
+- Latest P02 `REQUIREMENTS.md` §6.4 and `product_backlog.json` (EPIC-008), P03 `PRIORITIZATION.md` §13, P06 `IMPLEMENTATION_LOG_MVP3.md` / `IMPLEMENTATION_VALIDATION_MVP3.md`
+
+**Stage rules (MVP 3)**
+
+- Canonical stories US-022–US-029 in EPIC-008 with Given/When/Then criteria; preserve existing AC/FR IDs and continue numbering. Former working stories US-030/US-031 are superseded and their criteria reassigned (US-022, US-029).
+- Define every FR/BR/EDGE/DEP/Q of MVP 3 in `REQUIREMENTS.md`; add gap criteria (tonalidad, side-by-side review, background crop) marked NOT_IMPLEMENTED.
+
+**Output.** Append a dated `Run — MVP 3 (Sprint 3)` section or a `3.x` version row; never delete MVP 1/MVP 2 content or identifiers.

@@ -1,5 +1,7 @@
 # Validación CI/CD - P08
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 ## 1. Metadatos e identidad
 
 - Proyecto: Notara; fecha: 2026-10-13.
@@ -209,3 +211,16 @@ Revisar los logs del run #15 para explicar el E2E intermitente; configurar y ver
 | P08-VAL-MVP2-09 | Runs CI con código MVP 2 | `gh` no disponible en este entorno; no se consultaron Actions | NOT_RUN | — |
 
 **Estado de la etapa:** `READY_WITH_WARNINGS` para CI; despliegue MVP 2 `NOT_DEPLOYED` en esta corrida (sin autorización). Bloqueante para producción: revocar la clave ElevenLabs expuesta (P08-VAL-MVP2-03).
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — P08_validation v3.0
+
+- **Resultado:** `BLOCKED` (despliegue del MVP 3 no realizado)
+
+| Check | Evidencia | Resultado |
+|---|---|---|
+| P08-VAL-301 Suites MVP 3 en CI con proveedores mockeados | `ci.yml` corre `accounts scores voice`; local 177/177 sin llamadas externas | `AUTOMATED_EXECUTED` — PASS (local; CI remoto NOT_RUN) |
+| P08-VAL-302 Imagen Docker con `libgl1`, `libglib2.0-0`, `poppler-utils` | `Dockerfile` (commit `4ecb0c8`) | PASS (revisión); build completo `NOT_RUN` (Docker Desktop apagado) |
+| P08-VAL-303 Variables Railway MVP 3 documentadas y cargadas | `DEPLOYMENT_GUIDE.md` addendum; 6 variables añadidas en el servicio `notara` | `MANUAL_EXECUTED` — PASS (sin aplicar) |
+| P08-VAL-304 Producción expone `/api/v1/scores/omr/` | `curl` 2026-12-02: `/api/health/` 200, `POST /api/v1/scores/omr/` **404** | `BLOCKED` — producción sigue en MVP 2 |
+
+Desbloqueo: conectar el repositorio (rama `pipeline/mvp2-p00-context`) al servicio Railway, aplicar los cambios y repetir P08-VAL-304.

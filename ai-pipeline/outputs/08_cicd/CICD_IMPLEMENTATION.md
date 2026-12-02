@@ -1,5 +1,7 @@
 # Implementación CI/CD - P08
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 ## 1. Metadatos y fuente
 
 - Proyecto: Notara
@@ -87,3 +89,9 @@ No se cambió el job de despliegue ni se activó ningún despliegue.
 - P08-MVP2-03: el job `backend` usa Python 3.12 y la ejecución local 3.13; la imagen también 3.12 (coherente con CI).
 - P08-MVP2-04: modelos DDSP se cargan desde `storage.googleapis.com` (ARCH-RISK-211); sin CSP que lo restrinja. Auto-hospedar si el equipo lo exige.
 - P08-MVP2-05: los defaults de modelos Gemini (`gemini-3.5-flash-lite`, `gemini-2.5-flash-native-audio-latest`) son alias que pueden cambiar (ARCH-RISK-212).
+
+## Addendum — MVP 3 — Sprint 3 (2026-12-02)
+
+- **Dockerfile:** se añadieron `libgl1`, `libglib2.0-0` (OpenCV) y `poppler-utils` (pdf2image). Sin ellos `import cv2` falla y `scores.views` no carga, tumbando todo el backend (commit `4ecb0c8`).
+- **CI:** el job backend corre `manage.py test accounts scores voice`; los 3 fallos se corrigieron en P07 (177 tests en verde), así que el gate de tests ya no bloquea el despliegue.
+- **Railway:** variables nuevas añadidas al servicio `notara` (`ROBOFLOW_API_KEY`, `ROBOFLOW_MODEL_ID`, `ROBOFLOW_NOTES_MODEL_ID`, `ROBOFLOW_STAVES_MODEL_ID`, `ROBOFLOW_TIMEOUT_SECONDS`, `SCORE_RECOGNITION_REPORTS_DIR=/data/score-recognition-reports`). El servicio no tiene repositorio conectado; el despliegue del MVP 3 está **pendiente** (producción sigue en MVP 2: `/api/v1/scores/omr/` → 404 el 2026-12-02).

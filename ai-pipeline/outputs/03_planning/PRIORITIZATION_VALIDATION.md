@@ -1,12 +1,14 @@
 # P03 Prioritization Validation Report
 
+> **Current release:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, source: course presentation). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
 ## 1. Validation Metadata
 
 - **Validator:** P03 Prioritization Validator (prompt v2.0)
 - **Project:** Notara
-- **Release:** MVP 2 - Sprint 2 (Audio, Voice and TTS/STT)
+- **Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 - **Historical Planning Version:** `PRIORITIZATION.md` 4.0; `product_backlog.json` 4.0
-- **Current Planning Version:** 4.6 (scope-approval reconciliation below)
+- **Current Planning Version:** 5.1 (Run — MVP 3 below)
 - **Validation Date:** 2026-11-08
 - **Upstream Artifact Statuses:** P00 `PASS_WITH_WARNINGS` (run 4); P01 `PASS_WITH_WARNINGS` (run 3); P02 `PASS_WITH_WARNINGS` (requirements v5.0)
 - **Overall Result:** `PASS_WITH_WARNINGS`
@@ -270,3 +272,37 @@ remain unchanged.
 `PASS_WITH_WARNINGS`: the delta is structurally traceable and does not change
 the known 31-SP plan. The newly approved stories remain outside that capacity
 calculation until the team supplies planning values.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 1 (SUPERSEDED by rev. 2: used working numbers HU22–HU31)
+
+- **Validator:** `ai-pipeline/prompts/03_planning/P03_validation.md` v3.0 (MVP 3 incremental mode)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency only; not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| PLAN-301 | PASS | - | P03 index and P02 backlog contain the same stories |
+| PLAN-302 | PASS | - | No invented estimates/priorities for Sprint 3 |
+| PLAN-303 | PASS | - | Dependencies acyclic (US-029→US-022→US-028) |
+| PLAN-304 | PASS | - | Delivery order, preconditions, risks and cut line present |
+
+**Carried warnings**
+
+- Priority/MoSCoW/SP null for all Sprint 3 stories; RISK-303 (3 failing tests) closed after P07 — 177 tests pass.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 2 (alineado a la presentación del curso)
+
+- **Validator:** `ai-pipeline/prompts/03_planning/P03_validation.md` v3.0 (MVP 3 incremental mode, official HU22–HU29)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency, not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| PLAN-301 | PASS | - | P03 index and P02 backlog contain the same stories |
+| PLAN-302 | PASS | - | No invented estimates/priorities for Sprint 3 |
+| PLAN-303 | PASS | - | Dependencies acyclic (US-029→US-022→US-028) |
+| PLAN-304 | PASS | - | Delivery order, preconditions, risks and cut line present |
+
+**Carried warnings**
+
+- Priority/MoSCoW/SP null for all 8 stories; 3 stories delivered partially (US-023, US-027, US-028).

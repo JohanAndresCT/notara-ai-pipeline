@@ -1,8 +1,9 @@
 # Notara MVP Evaluation
 
 - **Stage:** P10 - Evaluation
-- **Evaluation date:** 2026-11-11
-- **Verdict:** `NEEDS_ITERATION`
+- **Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
+- **Evaluation date:** 2026-12-02 (Run 3 — MVP 3; earlier runs 2026-11-11)
+- **Verdict (Run 3 — MVP 3):** `NEEDS_ITERATION`
 - **Maturity:** `PARTIALLY_VERIFIED`
 - **Machine-readable metrics:** [eval_metrics.json](./eval_metrics.json)
 
@@ -225,3 +226,24 @@ EVAL-001, EVAL-003–EVAL-008 remain as stated in §8.
 ### R2.8 Verdict
 
 **`NEEDS_ITERATION`** (unchanged). Automated quality improved materially (full suite on both databases, frontend build and E2E green). The verdict is held by: the exposed provider key (EVAL-010) until it is revoked; manual acceptance of the voice/AI stories (real microphone, listening, HU11 corpus, AC-082); the formal approval record for CR-005–CR-007; and an MVP 2 release/deployment decision with operational checks (`/data`, migrations, HTTPS).
+
+## Run 3 — MVP 3 evaluation (2026-12-02)
+
+- **Verdict:** `NEEDS_ITERATION`
+- **Maturity:** `PARTIALLY_VERIFIED`
+
+| Dimension | Assessment |
+|---|---|
+| Scope | 8 official stories (HU22–HU29, course presentation): 4 implemented, 3 partial (US-023, US-027, US-028), 1 not implemented (US-024). Slide-11 validation metrics not transcribed (Q-037). |
+| Functional evidence | Real-provider smoke test: HU22 reproduced a clean score exactly; HU26/27 identified instrument and title; the OMR path (HU22/HU29) produced ABC with 11/12 measures flagged low-confidence; HU29 returned regions. |
+| Quality | 177 backend tests, 0 failing after P07 (were 169 with 3 failures: OMR grouping ×2, deskew ×1). Three configuration/runtime defects found and fixed during evaluation (Gemini `thinkingBudget`, non-existent OMR model ID, missing OpenCV system libraries). |
+| Operations | Not deployed: Railway service has no connected source; Docker fix committed but untested in a full image build. |
+| Traceability | Restored in v6.0/v5.0 of P02/P03 and P04–P10 addenda; previously MVP 3 existed only in code and agent notes. |
+
+**Prioritised recommendations**
+
+1. ~~Fix the 3 failing tests~~ (done in P07). Deploy (connect the repo to Railway, apply variables, verify `/api/v1/scores/omr/`).
+2. Build a small real-photo corpus (10–20 scores) and measure measure-level accuracy for HU22 two-model path vs OMR path; decide whether to keep both paths (ADR-020).
+3. Decide Q-036 and implement US-024, or move it to the next sprint.
+4. Add an E2E test recognition → publish (US-025) and a browser check for the HU29 overlay.
+5. Rotate the Roboflow API key (it was shared in chat on 2026-12-02).

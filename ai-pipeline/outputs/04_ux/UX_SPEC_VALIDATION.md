@@ -1,10 +1,12 @@
 # P04 UX Design Validation Report
 
+> **Current release:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, source: course presentation). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
 ## 1. Validation Metadata
 
 - **Validator:** P04 - UX Design Validation Prompt v2.0 (Senior UX Validation Auditor)
 - **Project:** Notara
-- **Release:** MVP 2 - Sprint 2 (Audio, Voice and TTS/STT)
+- **Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 - **UX Specification Version:** 4.0 (CR-003 and HU11 authorization addenda below; original run preserved)
 - **Validation Date:** 2026-11-08
 - **Upstream Statuses:** P02 `PASS_WITH_WARNINGS`; P03 `PASS_WITH_WARNINGS` (P04 readiness WITH CONSTRAINTS)
@@ -253,3 +255,38 @@ The project lead's confirmation was received 2026-11-11; the underlying
 approval record/date remains pending documentation (Q-030). Run 6 supersedes
 the prior pending-approval classification without treating approval as UX
 acceptance. `UX-VAL-203` remains open.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 1 (SUPERSEDED by rev. 2: used working numbers HU22–HU31)
+
+- **Validator:** `ai-pipeline/prompts/04_ux/P04_validation.md` v3.0 (MVP 3 incremental mode)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency only; not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| UX-301 | PASS | - | All 4 MVP 3 UI components specified |
+| UX-302 | PASS | - | States covered: {'loading': True, 'error': True, 'cancel': True, 'success': True} |
+| UX-303 | PASS | - | Provider privacy notice and AI-generated ABC mark |
+| UX-304 | WARN | MEDIUM | Responsive behaviour of MVP 3 components (360/768/1280 px) is listed as open, not verified |
+
+**Carried warnings**
+
+- US-024 UX pending Q-036; two parallel recognition entry points (two-model path and OMR path of HU22) not yet consolidated; copy marked UX-PROP.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 2 (alineado a la presentación del curso)
+
+- **Validator:** `ai-pipeline/prompts/04_ux/P04_validation.md` v3.0 (MVP 3 incremental mode, official HU22–HU29)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency, not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| UX-301 | PASS | - | All 4 MVP 3 UI components specified |
+| UX-302 | PASS | - | States covered: {'loading': True, 'error': True, 'cancel': True, 'success': True} |
+| UX-303 | PASS | - | Provider privacy notice and AI-generated ABC mark |
+| UX-304 | WARN | MEDIUM | Responsive behaviour (360/768/1280 px) of MVP 3 components not verified |
+| UX-305 | PASS | - | Slide-8 review screen specified |
+
+**Carried warnings**
+
+- US-024 UX pending Q-036; slide-8 side-by-side review not built (AC-137); responsive widths not verified.

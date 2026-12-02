@@ -234,3 +234,21 @@ Se tomó como base la versión de `mvp-2` (CR-003, CR-004, implementación de HU
 - El arreglo canónico conserva los 19 elementos US-001–US-019. Se agregan CR-005/006/007 únicamente a `backlog_metadata.pending_change_requests`, fuera de `items`.
 - AC-078–AC-096 y FR-047–FR-050 siguen propuestos; requester approval y team ratification se mantienen separados.
 - Resultado: `PASS_WITH_WARNINGS` para el alcance aprobado; Q-020 y las evidencias empíricas siguen pendientes.
+
+## MVP 3 — Reconciliación del Sprint 3 (2026-12-02)
+
+- Pipeline reconciliado con el código del MVP 3 (OMR / reconocimiento de imágenes), resolviendo el *pipeline gate* registrado en P06.22–P06.25.
+- P02 → v6.0: EPIC-008; US-022–US-025 y US-029 añadidas; US-026–US-029 movidas a EPIC-008 con release MVP 3 / Sprint 3; FR-063–FR-070, BR-037/038, EDGE-042/043, DEP-014, Q-036, AC-121–AC-134. Sección 6.4 de `REQUIREMENTS.md` define todos los IDs del MVP 3 (antes solo existían en prompts/JSON).
+- No se inventaron prioridades, Story Points ni aprobaciones formales; (Corregido 2026-12-02 con la presentación del curso: HU26 = *Sugerir instrumento*; el MVP 3 son 8 HU, HU22–HU29.)
+
+## Ejecución del pipeline v3.0 — MVP 3 (2026-12-02)
+
+- P02_validation v3.0: 7/7 checks MVP 3 en PASS (IDs definidos, sin AC duplicados). `PASS_WITH_WARNINGS` (US-024 pendiente de Q-036).
+- Prompts expandidos a v3.0 (`MVP 3 incremental mode`); `SYSTEM_PROMPT.md` regla 9.
+
+## Alineación con la presentación del curso — MVP 3 (2026-12-02)
+
+- Fuente oficial: presentación *Proyecto Integrador II · MVP 3 — Notara* → `00_context/SPRINT_3_BACKLOG_INPUT.md` (8 HU, HU22–HU29).
+- Encabezados de prompts y outputs pasan de *Release: MVP 2* a *MVP 3 — Sprint 3*; Input B de P00 = `SPRINT_3_BACKLOG_INPUT.md`.
+- Renumeración: "HU27"→HU26 (instrumento), "HU28"→HU27 (metadatos), "HU29"→HU28 (preparar imagen), "HU30"+"HU31"→HU29 (incertidumbre; la conversión OMR pasa a HU22). IDs de AC/FR preservados.
+- Brechas registradas frente al curso: tonalidad (AC-135), recorte de fondo (AC-136), vista lado a lado (AC-137), métricas de la diapositiva 11 (Q-037).

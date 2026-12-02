@@ -177,3 +177,15 @@ Sin commits, ramas, CI ni despliegue.
 | `prompts/07_testing/P07_bug_fix.md` | 2.0 | `BUG_FIX_REPORT.md` — Run 2 `NO_CONFIRMED_BUG` |
 
 Resultado de la etapa: `PASS_WITH_WARNINGS` (pendientes manuales MAN-MVP2-01..06). Ningún proveedor real invocado; ninguna clave impresa ni almacenada.
+
+## Ejecución del pipeline v3.0 — MVP 3 (2026-12-02)
+
+- P07 v3.0 (análisis, generación, bug fix): BUG-301 (agrupación de compases por pentagrama), BUG-302 (convención de ángulo de OpenCV ≥ 4.5; −10° no se enderezaba), 8 tests nuevos (incluye `tests_publish_recognized.py`). `manage.py test scores`: 177 OK.
+- Prompts expandidos a v3.0 (`MVP 3 incremental mode`); `SYSTEM_PROMPT.md` regla 9.
+
+## Alineación con la presentación del curso — MVP 3 (2026-12-02)
+
+- Fuente oficial: presentación *Proyecto Integrador II · MVP 3 — Notara* → `00_context/SPRINT_3_BACKLOG_INPUT.md` (8 HU, HU22–HU29).
+- Encabezados de prompts y outputs pasan de *Release: MVP 2* a *MVP 3 — Sprint 3*; Input B de P00 = `SPRINT_3_BACKLOG_INPUT.md`.
+- Renumeración: "HU27"→HU26 (instrumento), "HU28"→HU27 (metadatos), "HU29"→HU28 (preparar imagen), "HU30"+"HU31"→HU29 (incertidumbre; la conversión OMR pasa a HU22). IDs de AC/FR preservados.
+- Brechas registradas frente al curso: tonalidad (AC-135), recorte de fondo (AC-136), vista lado a lado (AC-137), métricas de la diapositiva 11 (Q-037).

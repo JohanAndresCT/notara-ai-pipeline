@@ -1,13 +1,13 @@
 # P00 — Project Context
 
-**Version:** 2.0  
+**Version:** 3.0  
 **Stage:** P00 — Context Definition  
 **Type:** Generation Prompt  
 **Project:** Notara  
-**Release covered:** MVP 2 — Sprint 2 (Audio, Voice and TTS/STT), as an incremental update of MVP 1  
+**Release covered:** MVP 3 — Sprint 3 (Del papel a la partitura digital: score image recognition, HU22–HU29), incremental over MVP 1 and MVP 2  
 **Input A:** `ai-pipeline/outputs/00_context/INITIAL_PROJECT_INPUT.md`  
-**Input B:** `ai-pipeline/outputs/00_context/SPRINT_2_BACKLOG_INPUT.md`  
-**Input C:** Previous version of `ai-pipeline/outputs/00_context/PROJECT_CONTEXT.md` (MVP 1, tag `v1.0.0`)  
+**Input B:** `ai-pipeline/outputs/00_context/SPRINT_3_BACKLOG_INPUT.md` (MVP 3, current release; source: course presentation *Proyecto Integrador II · MVP 3 — Notara*). MVP 2 baseline: `SPRINT_2_BACKLOG_INPUT.md`  
+**Input C:** Previous version of `ai-pipeline/outputs/00_context/PROJECT_CONTEXT.md` (MVP 2, tag `v2.0.0`; MVP 1 tag `v1.0.0`)  
 **Input D (optional):** `ai-pipeline/outputs/10_evaluation/MVP_EVALUATION.md` and the repository state  
 **Output:** `ai-pipeline/outputs/00_context/PROJECT_CONTEXT.md`  
 **Validator:** `ai-pipeline/prompts/00_context/P00_validation.md`  
@@ -21,6 +21,7 @@
 |---|---|
 | 1.0 | Initial context prompt for MVP 1 (text-first scores). |
 | 2.0 | Adds incremental mode for MVP 2. Removes the stale filled example (it described JPG/PNG uploads, which was never the MVP 1 scope: MVP 1 shipped `.abc` and plain-text scores). The output section is now a template instead of a pre-filled answer. |
+| 3.0 | MVP 3 incremental mode (Sprint 3), aligned with the course presentation: 8 stories HU22–HU29 (US-022–US-029), release header and Input B switched to `SPRINT_3_BACKLOG_INPUT.md`, course out-of-scope list and working-number mapping added; MVP 2 OMR exclusions limited to MVP 2 content. |
 
 ---
 
@@ -202,7 +203,7 @@ The context must:
 * Avoid premature architectural decisions and implementation details.
 * Maintain stable identifiers across versions.
 * Remain understandable to a developer who did not participate in the discussion.
-* Keep OMR (MVP 3) outside MVP 2.
+* Keep OMR out of MVP 2 content; in MVP 3 mode OMR is the release scope (see MVP 3 section).
 
 ---
 
@@ -217,7 +218,7 @@ The context must:
 * [ ] Narrowings of backlog stories are labeled PROPOSAL and listed as pending.
 * [ ] Repository facts were checked against the current repository state.
 * [ ] Contradictions listed in §5 step 5 are reported.
-* [ ] OMR remains out of scope.
+* [ ] MVP 2 content excludes OMR; MVP 3 stories map 1:1 to `SPRINT_3_BACKLOG_INPUT.md`.
 
 ---
 
@@ -245,3 +246,28 @@ Open questions:
 Next stage:
 P00 — Validation, then P01 — Discovery
 ```
+
+---
+
+## MVP 3 incremental mode (Sprint 3, v3.0)
+
+This section prevails over the MVP 2 rules above wherever they conflict about OMR or image upload, for MVP 3 stories only.
+
+**Scope (official, course presentation *Proyecto Integrador II · MVP 3 — Notara*).** MVP 3 / Sprint 3 = EPIC-008, 8 stories HU22–HU29: US-022 Foto → borrador, US-023 Revisión y corrección, US-024 Calidad de captura, US-025 Publicación, US-026 Sugerir instrumento, US-027 Extraer metadatos (título, compositor, tonalidad), US-028 Preparar la imagen (bordes, recorte de fondo, enderezado), US-029 Localizar incertidumbre. Four moments: Capturar → Reconocer → Revisar → Publicar. Input: `ai-pipeline/outputs/00_context/SPRINT_3_BACKLOG_INPUT.md`.
+**Working-number mapping.** Commits, `P06.X_*` prompts and `.agents/tasks/` use working numbers: "HU27"→HU26, "HU28"→HU27, "HU29"→HU28, "HU30"→HU22 (OMR conversion) + HU29 (failed measures), "HU31"→HU29 (overlay). Always report the **official** number; cite the working number only to locate evidence.
+**Out of scope (course).** Replacing professional notation software; guaranteeing fully accurate recognition; complex orchestral works or long multi-page documents; removing user review/validation; advanced composition/professional editing tools. Also: model training pipelines and storing images outside explicit US-023 reports.
+**Providers.** The course leaves providers "not yet confirmed"; as-built: Roboflow Serverless (notes, staves, `music-score-detail/8`), Gemini Vision (instrument + metadata, OCR role), OpenCV/NumPy, pdf2image/Poppler. Keys server-side; tests mock providers; real-provider checks are `MANUAL_EXECUTED` and never print keys.
+**Do not invent** Story Points, MoSCoW, priorities, assignees, approval dates or the validation metrics of slide 11 (graphical, not transcribed → Q-037). Known gaps to report, not hide: US-024 not implemented; US-027 does not extract *tonalidad*; US-023 lacks a side-by-side photo/result view; US-028 lacks background/perspective crop.
+
+**Additional inputs (MVP 3)**
+
+- `ai-pipeline/outputs/00_context/SPRINT_3_BACKLOG_INPUT.md` (official scope, from the course presentation *Proyecto Integrador II · MVP 3 — Notara*)
+- Story prompts `P06.22`–`P06.25` and `prompts/06_implementation/P06.X_*` (working numbers), `.agents/tasks/hu27-*`…`hu31-*`
+- Latest P02 `REQUIREMENTS.md` §6.4 and `product_backlog.json` (EPIC-008), P03 `PRIORITIZATION.md` §13, P06 `IMPLEMENTATION_LOG_MVP3.md` / `IMPLEMENTATION_VALIDATION_MVP3.md`
+
+**Stage rules (MVP 3)**
+
+- Release scope = the 8 official stories of Input B, mapped 1:1 (SP/MoSCoW `PENDING`). Record problem (slide 4), experience (slide 5) and out-of-scope (slide 12).
+- Move FUT-002 (OMR) into MVP 3 with a change note; list as-built technologies with risks; keep the working-number mapping.
+
+**Output.** Append a dated `Run — MVP 3 (Sprint 3)` section or a `3.x` version row; never delete MVP 1/MVP 2 content or identifiers.

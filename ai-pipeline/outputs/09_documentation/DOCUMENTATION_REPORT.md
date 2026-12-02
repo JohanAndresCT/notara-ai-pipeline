@@ -1,5 +1,7 @@
 # Reporte de documentación — P09
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 ## 1. Metadatos de documentación (Document Metadata)
 
 - Proyecto: Notara
@@ -170,3 +172,7 @@ Sin cambios: `API.md` (ya documenta `/api/v1/audio/stt/`, audio de solfeo/tutor,
 Elementos eliminados (voz cantada, «Voz» como instrumento, a cappella) no aparecen como funciones entregadas. CR-005/006/007 se describen con el estado de aprobación registrado en P02 v5.6 (reportado por el responsable; acta formal pendiente).
 
 **Estado:** `PASS_WITH_WARNINGS` — documentación alineada con el código y con P07 Run 2; las limitaciones de verificación manual siguen declaradas.
+
+## Addendum — MVP 3 — Sprint 3 (2026-12-02)
+
+Updated for MVP 3: `docs/API.md`, `docs/SETUP.md` (Roboflow/Gemini variables, US-022 section), `docs/USER_GUIDE.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/SCORE_RECOGNITION_REPORTS.md` (new), `.env.example` (OMR model corrected to `music-score-detail/8`). Pipeline artifacts reconciled: P00, P01, P02 v6.0, P03 v5.0, P04, P05 v5.0, P06 (`IMPLEMENTATION_LOG_MVP3.md`, `IMPLEMENTATION_VALIDATION_MVP3.md`), P07, P08, P10. Demo material in `demo/`. `docs/USER_GUIDE.md` now also describes HU28–HU29 (OMR scan, low-confidence boxes) and HU25 (P09 v3.0 run, 2026-12-02).

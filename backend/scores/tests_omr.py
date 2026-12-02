@@ -67,6 +67,26 @@ class RunOmrTests(TestCase):
         mock_thread.assert_called_once()
         mock_thread.return_value.start.assert_called_once()
 
+    def test_group_into_measures_per_staff_system(self):
+        # Two staves with their barline at different x: a barline must only
+        # split the symbols of its own staff, and one barline is enough.
+        from scores.omr import _group_into_measures
+        bar = lambda x, y: {"class": "bar-line", "x": x, "y": y, "width": 5, "height": 60, "confidence": 1.0}
+        preds = [
+            _note("Quarter-note", 100, 0.9, y=20), _note("Quarter-note", 200, 0.9, y=20), bar(250, 30),
+            _note("Quarter-note", 300, 0.9, y=20),
+            _note("Quarter-note", 100, 0.9, y=220), bar(150, 230), _note("Quarter-note", 200, 0.9, y=220),
+            _note("Quarter-note", 300, 0.9, y=220),
+        ]
+        measures = _group_into_measures(preds)
+        self.assertEqual([[p["x"] for p in m] for m in measures], [[100, 200], [300], [100], [200, 300]])
+
+    def test_group_into_measures_without_barlines_falls_back_to_columns(self):
+        from scores.omr import _group_into_measures
+        preds = [_note("Quarter-note", x, 0.9) for x in (0, 250, 450, 600)]
+        # span 600 px -> 3 columns of 200 px: [0], [250], [450, 600]
+        self.assertEqual([[p["x"] for p in m] for m in _group_into_measures(preds)], [[0], [250], [450, 600]])
+
     @patch("scores.omr._call_roboflow", return_value=None)
     def test_run_omr_roboflow_unavailable(self, _mock):
         with self.assertRaises(RuntimeError) as ctx:

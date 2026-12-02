@@ -1,5 +1,7 @@
 # Plan de pruebas - P07
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 ## 1. Metadatos
 
 - Proyecto: Notara
@@ -101,3 +103,19 @@ Complementa §7 (casos de P02 v5.6); no reemplaza el plan MVP 1.
 | MAN-MVP2-01..06 | Checklist manual | Manual | Ver TEST_ANALYSIS R2.5 | NOT_RUN |
 
 Orden: TP-MVP2-03 → TP-MVP2-01 → TP-MVP2-02 → TP-MVP2-04. Ninguna prueba consume créditos de ElevenLabs/Gemini.
+
+## Addendum — MVP 3 — Sprint 3 (2026-12-02)
+
+| Suite | HU | Tests | Resultado 2026-12-02 |
+|---|---|---|---|
+| `scores/tests_image_recognition.py` | HU22, HU23 | reconocimiento, conversión ABC, reportes (mocks de Roboflow) | OK |
+| `scores/tests_recognize_instrument.py` | HU26, HU27 | 28 (validación de archivo, PDF, Gemini, timeouts, CSRF, auth) | 28/28 OK |
+| `scores/tests_preprocessing.py` | HU28 | 8 | 8/8 (tras BUG-302; antes 5/6) |
+| `scores/tests_omr.py` | HU29 | 11 | 11/11 (tras BUG-301; antes 7/9) |
+| `scores/tests_publish_recognized.py` | HU25 | 4 | 4/4 (nuevo en P07) |
+| `frontend/e2e/notara-e2e.spec.ts` | HU22 | carga, cancelar, confirmar (endpoint mockeado) | según `US-022_IMAGE_RECOGNITION_VALIDATION.md` |
+| Smoke real `demo/probar_hu_mvp3.py` | HU22, HU26/27, HU29 | 3 llamadas con Roboflow y Gemini reales | 200 / 200 / 200 |
+
+Total `manage.py test scores`: 177 pruebas, 0 fallos, 1 omitida (antes de P07: 169 pruebas, 3 fallos).
+
+Pendiente: corpus de fotos reales para medir precisión (HU22, incl. the OMR path), prueba E2E reconocimiento → publicación (HU25), overlay de HU29 en navegador, cámara en móvil.

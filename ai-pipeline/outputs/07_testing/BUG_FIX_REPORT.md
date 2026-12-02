@@ -1,5 +1,7 @@
 # Informe de corrección de defecto - P07
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 ## 1. Metadatos
 
 - Proyecto: Notara
@@ -69,3 +71,14 @@ Después:
 - Incidencias de entorno observadas (no defectos de producto): el `.env` local apunta a PostgreSQL en el puerto 5433 (no levantado); se resolvió por variables de entorno de la corrida (`DJANGO_DB_ENGINE`), clasificación `ENVIRONMENT`, sin cambios de código.
 - Defectos previos (`BUG-P07-204-01`) se mantienen `FIXED_AND_VERIFIED`; la regresión MVP 1 sigue pasando.
 - Riesgos de proveedor ya mitigados en P06 (modelo Gemini 2.5 retirado para claves nuevas → `gemini-3.5-flash-lite`; voz de biblioteca ElevenLabs 402 → voz prefabricada) se registran como `PROVIDER` resueltos por configuración, sin debilitar fallbacks, cuotas, autenticación ni CSRF.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — P07_bug_fix v3.0
+
+| ID | Síntoma | Causa raíz | Corrección | Verificación |
+|---|---|---|---|---|
+| BUG-301 | `test_run_omr_happy_path` y `test_run_omr_failed_measures` fallaban: 2 compases salían como 1. | `b74ffc9` exigía ≥ 2 barras para dividir por barras; con una sola barra caía al reparto por columnas. El objetivo del cambio (varios pentagramas) era legítimo: las barras se aplicaban solo por x y mezclaban sistemas. | `_group_into_measures` agrupa primero por pentagrama (y) y divide cada uno por sus propias barras (≥ 1); sin barras usa columnas. `SYSTEM_BARLINE_MARGIN = 60`. | Tests originales pasan sin cambiar aserciones + 2 tests nuevos (multi-pentagrama, sin barras). |
+| BUG-302 | `test_deskew_small_angle` fallaba (residual 89,8°). | OpenCV ≥ 4.5 devuelve `minAreaRect` en [0, 90); el código asumía [−90, 0). En producción, una inclinación de −10° se leía como 80° y **no se enderezaba**; el helper del test leía una imagen recta como 89,8°. | `_normalize_rect_angle` lleva ambas convenciones a (−45, 45] en `preprocessing.py` y en el helper del test. | Test original pasa + test −10° + test de normalización. |
+| BUG-303 | HU26/27 respondían siempre 503. | `gemini-3.5-flash-lite` rechaza `thinkingBudget: 0` (HTTP 400). | `thinkingLevel: "minimal"`. | 28/28 tests + llamada real 200. |
+| BUG-304 | HU29 respondían siempre 503. | `ROBOFLOW_MODEL_ID=music-notation/1` no existe (HTTP 404). | `.env.example` → `music-score-detail/8`. | Llamada real 200. |
+
+Ninguna aserción se debilitó.

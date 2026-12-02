@@ -1,11 +1,11 @@
 {
   "backlog_metadata": {
     "project": "Notara",
-    "version": "4.6",
+    "version": "5.1",
     "stage": "P03",
-    "release": "MVP 2 - Sprint 2",
+    "release": "MVP 3 - Sprint 3",
     "status": "READY_WITH_ASSUMPTIONS",
-    "purpose": "Prioritized planning index for MVP 2, with MVP 1 kept as delivered baseline.",
+    "purpose": "Prioritized planning index: MVP 1 and MVP 2 delivered baseline plus MVP 3 / Sprint 3 (image recognition / OMR).",
     "source_artifacts": [
       "ai-pipeline/outputs/03_planning/PRIORITIZATION.md",
       "ai-pipeline/outputs/02_requirements/REQUIREMENTS.md (v5.6)",
@@ -64,7 +64,8 @@
       }
     ],
     "notes": "The approved scope contains US-001-US-021, with US-020 and US-021 canonical but unplanned. The explicit priority/capacity plan remains for US-001-US-019 only (31 SP: P0 21, P1 8, P2 2); the two added stories have no supplied priority, Story Points, delivery order, release, sprint, or assignment, and are not included in the 31-SP total. CR-003 changes only the STT engine; HU11-specific decisions and applicable ADRs are ratified for planning; PRE-002 is satisfied and PRE-011 is approved for planning, with empirical acceptance verification pending. PRE-001 remains open for other MVP 2 decisions; HU11 no longer depends on a paid STT key. CR-004 approves Whisper Base for HU11/HU12 implementation per requester authorization on 2026-11-09. Project lead reported team approval of CR-005/006/007 in the request received 2026-11-11; formal approval record/date remains pending documentation. P06/P07 implementation and test evidence does not imply acceptance or release. No current-tree MVP 2 release was confirmed; US-011-US-019 delivery_status remains PLANNED; US-020/US-021 remain UNPLANNED_APPROVED_SCOPE.",
-    "merge_note": "v4.6 reconciles the reported scope approvals with P02 v5.6; existing 31-SP plan and all assigned values remain unchanged."
+    "merge_note": "v4.6 reconciles the reported scope approvals with P02 v5.6; existing 31-SP plan and all assigned values remain unchanged.",
+    "mvp3_note": "v5.1 aligns Sprint 3 with the course presentation: US-022–US-029 (HU22–HU29); working numbers kept per item. Priority/MoSCoW/SP null."
   },
   "items": [
     {
@@ -928,6 +929,336 @@
       "assigned_developers": [],
       "delivery_status": "UNPLANNED_APPROVED_SCOPE",
       "status": "UNPLANNED"
+    },
+    {
+      "id": "US-022",
+      "title": "Get a draft score from a picture",
+      "hu_ids": [
+        "HU22"
+      ],
+      "working_numbers": [
+        "HU22",
+        "HU30 (OMR conversion path)"
+      ],
+      "mvp_ids": [
+        "MVP-022"
+      ],
+      "priority": null,
+      "scope": "MVP_SUPPORTING",
+      "delivery_group_order": null,
+      "depends_on": [
+        "US-028"
+      ],
+      "requirement_ids": [
+        "FR-060",
+        "FR-063",
+        "FR-064",
+        "FR-065"
+      ],
+      "acceptance_criteria_source_ids": [
+        "AC-121",
+        "AC-122",
+        "AC-123",
+        "AC-124",
+        "AC-125",
+        "AC-114",
+        "AC-115",
+        "AC-118",
+        "AC-119",
+        "AC-120"
+      ],
+      "decision_ids": [],
+      "canonical_story_ref": "ai-pipeline/outputs/02_requirements/product_backlog.json#US-022",
+      "story_points": null,
+      "estimate_status": "UNASSIGNED",
+      "moscow": null,
+      "capacity_band": null,
+      "drop_order": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "delivery_status": "IMPLEMENTED",
+      "status": "PLANNED_SPRINT_3"
+    },
+    {
+      "id": "US-023",
+      "title": "Review the recognized score and report problems",
+      "hu_ids": [
+        "HU23"
+      ],
+      "working_numbers": [],
+      "mvp_ids": [
+        "MVP-023"
+      ],
+      "priority": null,
+      "scope": "MVP_SUPPORTING",
+      "delivery_group_order": null,
+      "depends_on": [
+        "US-022"
+      ],
+      "requirement_ids": [
+        "FR-066",
+        "FR-067"
+      ],
+      "acceptance_criteria_source_ids": [
+        "AC-126",
+        "AC-127",
+        "AC-128",
+        "AC-129",
+        "AC-137"
+      ],
+      "decision_ids": [],
+      "canonical_story_ref": "ai-pipeline/outputs/02_requirements/product_backlog.json#US-023",
+      "story_points": null,
+      "estimate_status": "UNASSIGNED",
+      "moscow": null,
+      "capacity_band": null,
+      "drop_order": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "delivery_status": "PARTIAL (report implemented; side-by-side review missing)",
+      "status": "PLANNED_SPRINT_3"
+    },
+    {
+      "id": "US-024",
+      "title": "Receive feedback on photo quality",
+      "hu_ids": [
+        "HU24"
+      ],
+      "working_numbers": [],
+      "mvp_ids": [
+        "MVP-024"
+      ],
+      "priority": null,
+      "scope": "MVP_SUPPORTING",
+      "delivery_group_order": null,
+      "depends_on": [],
+      "requirement_ids": [
+        "FR-068"
+      ],
+      "acceptance_criteria_source_ids": [
+        "AC-130"
+      ],
+      "decision_ids": [],
+      "canonical_story_ref": "ai-pipeline/outputs/02_requirements/product_backlog.json#US-024",
+      "story_points": null,
+      "estimate_status": "UNASSIGNED",
+      "moscow": null,
+      "capacity_band": null,
+      "drop_order": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "delivery_status": "NOT_IMPLEMENTED",
+      "status": "PLANNED_SPRINT_3"
+    },
+    {
+      "id": "US-025",
+      "title": "Publish the recognized score",
+      "hu_ids": [
+        "HU25"
+      ],
+      "working_numbers": [],
+      "mvp_ids": [
+        "MVP-025"
+      ],
+      "priority": null,
+      "scope": "MVP_SUPPORTING",
+      "delivery_group_order": null,
+      "depends_on": [
+        "US-023",
+        "US-004"
+      ],
+      "requirement_ids": [
+        "FR-069"
+      ],
+      "acceptance_criteria_source_ids": [
+        "AC-131",
+        "AC-132"
+      ],
+      "decision_ids": [],
+      "canonical_story_ref": "ai-pipeline/outputs/02_requirements/product_backlog.json#US-025",
+      "story_points": null,
+      "estimate_status": "UNASSIGNED",
+      "moscow": null,
+      "capacity_band": null,
+      "drop_order": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "delivery_status": "IMPLEMENTED (existing publish flow + tests)",
+      "status": "PLANNED_SPRINT_3"
+    },
+    {
+      "id": "US-026",
+      "title": "Suggest the instrument from a score image or PDF",
+      "hu_ids": [
+        "HU26"
+      ],
+      "working_numbers": [
+        "HU27"
+      ],
+      "mvp_ids": [
+        "MVP-026"
+      ],
+      "priority": null,
+      "scope": "MVP_SUPPORTING",
+      "delivery_group_order": null,
+      "depends_on": [],
+      "requirement_ids": [
+        "FR-053",
+        "FR-054",
+        "FR-055"
+      ],
+      "acceptance_criteria_source_ids": [
+        "AC-097",
+        "AC-098",
+        "AC-099",
+        "AC-100",
+        "AC-101",
+        "AC-102"
+      ],
+      "decision_ids": [],
+      "canonical_story_ref": "ai-pipeline/outputs/02_requirements/product_backlog.json#US-026",
+      "story_points": null,
+      "estimate_status": "UNASSIGNED",
+      "moscow": null,
+      "capacity_band": null,
+      "drop_order": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "delivery_status": "IMPLEMENTED",
+      "status": "PLANNED_SPRINT_3"
+    },
+    {
+      "id": "US-027",
+      "title": "Extract score metadata (title, composer, key) from the image",
+      "hu_ids": [
+        "HU27"
+      ],
+      "working_numbers": [
+        "HU28"
+      ],
+      "mvp_ids": [
+        "MVP-027"
+      ],
+      "priority": null,
+      "scope": "MVP_SUPPORTING",
+      "delivery_group_order": null,
+      "depends_on": [
+        "US-026"
+      ],
+      "requirement_ids": [
+        "FR-056",
+        "FR-057",
+        "FR-058"
+      ],
+      "acceptance_criteria_source_ids": [
+        "AC-103",
+        "AC-104",
+        "AC-105",
+        "AC-106",
+        "AC-107",
+        "AC-108",
+        "AC-135"
+      ],
+      "decision_ids": [],
+      "canonical_story_ref": "ai-pipeline/outputs/02_requirements/product_backlog.json#US-027",
+      "story_points": null,
+      "estimate_status": "UNASSIGNED",
+      "moscow": null,
+      "capacity_band": null,
+      "drop_order": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "delivery_status": "PARTIAL (tonality missing)",
+      "status": "PLANNED_SPRINT_3"
+    },
+    {
+      "id": "US-028",
+      "title": "Prepare the image (edges, background crop, deskew)",
+      "hu_ids": [
+        "HU28"
+      ],
+      "working_numbers": [
+        "HU29"
+      ],
+      "mvp_ids": [
+        "MVP-028"
+      ],
+      "priority": null,
+      "scope": "MVP_SUPPORTING",
+      "delivery_group_order": null,
+      "depends_on": [],
+      "requirement_ids": [
+        "FR-059"
+      ],
+      "acceptance_criteria_source_ids": [
+        "AC-109",
+        "AC-110",
+        "AC-111",
+        "AC-112",
+        "AC-113",
+        "AC-136"
+      ],
+      "decision_ids": [],
+      "canonical_story_ref": "ai-pipeline/outputs/02_requirements/product_backlog.json#US-028",
+      "story_points": null,
+      "estimate_status": "UNASSIGNED",
+      "moscow": null,
+      "capacity_band": null,
+      "drop_order": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "delivery_status": "PARTIAL (no background/perspective crop)",
+      "status": "PLANNED_SPRINT_3"
+    },
+    {
+      "id": "US-029",
+      "title": "Locate recognition uncertainty",
+      "hu_ids": [
+        "HU29"
+      ],
+      "working_numbers": [
+        "HU30",
+        "HU31"
+      ],
+      "mvp_ids": [
+        "MVP-029"
+      ],
+      "priority": null,
+      "scope": "MVP_SUPPORTING",
+      "delivery_group_order": null,
+      "depends_on": [
+        "US-022"
+      ],
+      "requirement_ids": [
+        "FR-061",
+        "FR-062",
+        "FR-070"
+      ],
+      "acceptance_criteria_source_ids": [
+        "AC-116",
+        "AC-117",
+        "AC-133",
+        "AC-134"
+      ],
+      "decision_ids": [],
+      "canonical_story_ref": "ai-pipeline/outputs/02_requirements/product_backlog.json#US-029",
+      "story_points": null,
+      "estimate_status": "UNASSIGNED",
+      "moscow": null,
+      "capacity_band": null,
+      "drop_order": null,
+      "release": "MVP 3",
+      "sprint": "Sprint 3",
+      "assigned_developers": [],
+      "delivery_status": "IMPLEMENTED",
+      "status": "PLANNED_SPRINT_3"
     }
   ]
 }

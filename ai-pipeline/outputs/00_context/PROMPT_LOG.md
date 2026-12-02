@@ -198,3 +198,15 @@ Se tomó como base la versión de `mvp-2` (CR-003, CR-004, implementación de HU
 - CR-005 permanece propuesto; CR-006/007 constan implementados con aprobación del solicitante y ratificación del equipo pendiente. No se promovieron a alcance aprobado.
 - DEFECT-001 se marca resuelto en el código actual (revisión estática; aceptación de UI pendiente).
 - La base activa conserva MVP 1 y HU11–HU19; no se inventaron aprobadores, fechas ni resultados.
+
+## Ejecución del pipeline v3.0 — MVP 3 (2026-12-02)
+
+- P00 v3.0 + P00_validation v3.0: alcance MVP 3 mapeado 1:1 desde `SPRINT_3_BACKLOG_INPUT.md` (nuevo), CN-301 (FUT-002 → MVP 3), tecnologías con riesgos. Validación `PASS_WITH_WARNINGS` (SP/MoSCoW pendientes).
+- Prompts expandidos a v3.0 (`MVP 3 incremental mode`); `SYSTEM_PROMPT.md` regla 9.
+
+## Alineación con la presentación del curso — MVP 3 (2026-12-02)
+
+- Fuente oficial: presentación *Proyecto Integrador II · MVP 3 — Notara* → `00_context/SPRINT_3_BACKLOG_INPUT.md` (8 HU, HU22–HU29).
+- Encabezados de prompts y outputs pasan de *Release: MVP 2* a *MVP 3 — Sprint 3*; Input B de P00 = `SPRINT_3_BACKLOG_INPUT.md`.
+- Renumeración: "HU27"→HU26 (instrumento), "HU28"→HU27 (metadatos), "HU29"→HU28 (preparar imagen), "HU30"+"HU31"→HU29 (incertidumbre; la conversión OMR pasa a HU22). IDs de AC/FR preservados.
+- Brechas registradas frente al curso: tonalidad (AC-135), recorte de fondo (AC-136), vista lado a lado (AC-137), métricas de la diapositiva 11 (Q-037).

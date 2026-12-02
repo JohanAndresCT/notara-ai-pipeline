@@ -22,13 +22,17 @@ Flujos disponibles según las pantallas actuales de `frontend/src`. La interfaz 
 ## 4. Publicar una partitura (`/scores/new`)
 
 1. Indica **título**, **instrumento** y **descripción**.
-   - Opcional (HU27/HU28): en **Identificar instrumento desde partitura** sube una imagen o PDF; Gemini Vision propone el instrumento y, si el campo está vacío, el título. También muestra compás, clave y tempo detectados.
+   - Opcional (HU26/HU27): en **Identificar instrumento desde partitura** sube una imagen o PDF; Gemini Vision propone el instrumento y, si el campo está vacío, el título. También muestra compás, clave y tempo detectados.
 2. Elige el formato: **ABC** o **texto**.
 3. Escribe el contenido (máximo 1000 caracteres), o usa **Subir imagen de partitura** para seleccionar una imagen o **Tomar foto** para usar la cámara.
 4. Revisa la imagen y pulsa **Confirmar y procesar** (o **Cancelar**). Al confirmar, la imagen se envía a Roboflow; si la conversión está configurada y las detecciones son suficientes, se inserta una propuesta ABC editable. Revísala y corrige notas, tonalidad, compás y duración antes de publicar.
 5. En formato ABC, el contenido debe incluir los campos `X:`, `T:`, `M:`, `L:`, `K:` y al menos una línea musical; si falta algo, se muestra un error.
 
 El contenido insertado desde una imagen se marca como **Generado por IA** hasta que lo edites.
+
+**Escanear partitura (OMR, HU28–HU29).** Como alternativa, pulsa **Escanear partitura (OMR)** y elige una imagen o PDF (máximo 10 MB). El servidor endereza y limpia la imagen, detecta los símbolos con Roboflow y genera un ABC aproximado ("El ABC generado es una aproximación. Revísalo antes de publicar."). Si algún compás se reconoció con baja confianza, la imagen aparece con **recuadros** sobre esas zonas y una lista de **Regiones con baja confianza** para que revises justo esa parte del ABC. Si ya había contenido, se pide confirmación antes de reemplazarlo.
+
+**Publicar lo reconocido (HU25).** El borrador reconocido se publica como cualquier partitura: completa título, instrumento y descripción y pulsa publicar. Se aplican las mismas validaciones; la imagen y los datos del modelo no se guardan en la partitura.
 
 Después de una conversión exitosa aparece **Reportar un problema** junto a las acciones para publicar o guardar. Opcionalmente describe el error y guarda el paquete de revisión en el almacenamiento privado de esta instalación. El paquete incluye la imagen, el JSON de reconocimiento, el ABC original y el contenido actual; no se envía a Roboflow ni a otro modelo.
 

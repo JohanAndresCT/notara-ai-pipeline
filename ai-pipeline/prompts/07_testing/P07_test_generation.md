@@ -1,10 +1,10 @@
 # P07 - Test Generation and Execution
 
-**Version:** 2.0  
+**Version:** 3.0  
 **Stage:** P07 - Testing  
 **Type:** Generation Prompt  
 **Project:** Notara  
-**Release covered:** MVP 2 — Sprint 2 (incremental over MVP 1)  
+**Release covered:** MVP 3 — Sprint 3 (Del papel a la partitura digital: score image recognition, HU22–HU29), incremental over MVP 1 and MVP 2  
 **Input Artifacts:** `TEST_ANALYSIS.md`, `TEST_PLAN.md`, current requirements/source/tests, system prompt  
 **Output Artifacts:** Automated tests; `ai-pipeline/outputs/07_testing/TEST_IMPLEMENTATION.md`, `TEST_VALIDATION.md`, `PROMPT_LOG.md`  
 **Validator / Related Prompt:** `P07_bug_fix.md` handles confirmed failures; `P08_validation.md` reviews downstream evidence  
@@ -20,6 +20,7 @@
 |---|---|
 | 1.0 | MVP 1 prompt (October 2026). |
 | 2.0 | 2026-11-11: incremental mode for MVP 2 (section 0); output paths moved to `ai-pipeline/outputs/`; MVP 2 scope, change requests CR-005-CR-007, AI/voice providers, evidence classes and append-only runs. |
+| 3.0 | MVP 3 incremental mode (Sprint 3), aligned with the course presentation: 8 stories HU22–HU29 (US-022–US-029), release header and Input B switched to `SPRINT_3_BACKLOG_INPUT.md`, course out-of-scope list and working-number mapping added; MVP 2 OMR exclusions limited to MVP 2 content. |
 
 ---
 
@@ -35,7 +36,7 @@ Apply this section on top of the rest of the prompt. Where it conflicts with an 
 4. **Evidence classes.** Label every check: `AUTOMATED_EXECUTED`, `MANUAL_EXECUTED`, `SIMULATED` (for example synthetic speech injected as a microphone stream, or a mocked provider), `USER_REPORTED`, `NOT_RUN` or `BLOCKED`. A simulated check is never reported as real-device or real-user evidence; a blocked environment is never reported as a pass.
 5. **AI and voice providers.** Notara MVP 2 uses: Whisper Base locally via `faster-whisper` (STT), ElevenLabs (primary TTS) with `edge-tts` fallback, Google Gemini (dictation interpretation and typed tutor answers), Gemini Live (spoken tutor, single-use ephemeral tokens), Magenta DDSP models with TensorFlow.js (AI instruments) and Tone.js (browser synthesis). Automated tests and CI must use fakes/mocks (DEC-230, NFR-010). Real-provider checks are optional, must be labelled, must not consume paid credits without the team's authorization, and must never print, store or commit keys, tokens or provider responses containing personal data.
 6. **Environment disclosure.** State Python and Node versions, package manager (pnpm, from `frontend/`), database (SQLite or PostgreSQL), whether frontend dependencies were installed and whether the Whisper model was available. Differences between local, CI and Railway must be stated, not assumed away.
-7. **Removed or excluded items** (sung voice, "Voz" as an instrument, synthetic a cappella; OMR; mixed voice+instrument MP3 per DEC-204) must not be tested, documented or evaluated as delivered features.
+7. **Removed or excluded items** (sung voice, "Voz" as an instrument, synthetic a cappella; mixed voice+instrument MP3 per DEC-204; OMR is MVP 3 scope, see the MVP 3 section) must not be tested, documented or evaluated as delivered features.
 8. **Language.** Reports may be written in Spanish or English, consistently within a document; final responses to the team are in Spanish.
 
 ### 0.2 Stage-specific rules (P07 generation and execution, MVP 2)
@@ -188,3 +189,27 @@ cannot establish PostgreSQL readiness; static inspection is not runtime evidence
 Respond in Spanish with test status, exact counts/environments, files changed,
 executed checks, failures and pending checks. Use P07_bug_fix.md for failures.
 Do not declare the MVP or deployment complete.
+
+---
+
+## MVP 3 incremental mode (Sprint 3, v3.0)
+
+This section prevails over the MVP 2 rules above wherever they conflict about OMR or image upload, for MVP 3 stories only.
+
+**Scope (official, course presentation *Proyecto Integrador II · MVP 3 — Notara*).** MVP 3 / Sprint 3 = EPIC-008, 8 stories HU22–HU29: US-022 Foto → borrador, US-023 Revisión y corrección, US-024 Calidad de captura, US-025 Publicación, US-026 Sugerir instrumento, US-027 Extraer metadatos (título, compositor, tonalidad), US-028 Preparar la imagen (bordes, recorte de fondo, enderezado), US-029 Localizar incertidumbre. Four moments: Capturar → Reconocer → Revisar → Publicar. Input: `ai-pipeline/outputs/00_context/SPRINT_3_BACKLOG_INPUT.md`.
+**Working-number mapping.** Commits, `P06.X_*` prompts and `.agents/tasks/` use working numbers: "HU27"→HU26, "HU28"→HU27, "HU29"→HU28, "HU30"→HU22 (OMR conversion) + HU29 (failed measures), "HU31"→HU29 (overlay). Always report the **official** number; cite the working number only to locate evidence.
+**Out of scope (course).** Replacing professional notation software; guaranteeing fully accurate recognition; complex orchestral works or long multi-page documents; removing user review/validation; advanced composition/professional editing tools. Also: model training pipelines and storing images outside explicit US-023 reports.
+**Providers.** The course leaves providers "not yet confirmed"; as-built: Roboflow Serverless (notes, staves, `music-score-detail/8`), Gemini Vision (instrument + metadata, OCR role), OpenCV/NumPy, pdf2image/Poppler. Keys server-side; tests mock providers; real-provider checks are `MANUAL_EXECUTED` and never print keys.
+**Do not invent** Story Points, MoSCoW, priorities, assignees, approval dates or the validation metrics of slide 11 (graphical, not transcribed → Q-037). Known gaps to report, not hide: US-024 not implemented; US-027 does not extract *tonalidad*; US-023 lacks a side-by-side photo/result view; US-028 lacks background/perspective crop.
+
+**Additional inputs (MVP 3)**
+
+- `ai-pipeline/outputs/00_context/SPRINT_3_BACKLOG_INPUT.md` (official scope, from the course presentation *Proyecto Integrador II · MVP 3 — Notara*)
+- Story prompts `P06.22`–`P06.25` and `prompts/06_implementation/P06.X_*` (working numbers), `.agents/tasks/hu27-*`…`hu31-*`
+- Latest P02 `REQUIREMENTS.md` §6.4 and `product_backlog.json` (EPIC-008), P03 `PRIORITIZATION.md` §13, P06 `IMPLEMENTATION_LOG_MVP3.md` / `IMPLEMENTATION_VALIDATION_MVP3.md`
+
+**Stage rules (MVP 3)**
+
+- Add tests for MVP 3 gaps with mocked providers only (browser checks for the US-029 overlay, US-025 E2E).
+
+**Output.** Append a dated `Run — MVP 3 (Sprint 3)` section or a `3.x` version row; never delete MVP 1/MVP 2 content or identifiers.

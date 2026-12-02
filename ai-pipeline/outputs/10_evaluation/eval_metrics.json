@@ -252,5 +252,32 @@
     "resolved_findings": [
       "EVAL-002"
     ]
+  },
+  "mvp3_run": {
+    "date": "2026-12-02",
+    "verdict": "NEEDS_ITERATION",
+    "maturity": "PARTIALLY_VERIFIED",
+    "stories_in_scope": 8,
+    "stories_implemented": 4,
+    "stories_not_implemented": 1,
+    "backend_tests_total": 177,
+    "backend_tests_failed": 0,
+    "smoke_real_providers": {
+      "recognize_image": 200,
+      "omr": 200,
+      "recognize_instrument": 200
+    },
+    "omr_low_confidence_measures_clean_sample": "11/12",
+    "hu22_clean_sample_measures_correct": "8/8",
+    "deployed": false,
+    "backend_tests_failed_before_p07": 3,
+    "scope_source": "course presentation 'Proyecto Integrador II · MVP 3' (HU22–HU29)",
+    "stories_partial": 3,
+    "partial_stories": [
+      "US-023",
+      "US-027",
+      "US-028"
+    ],
+    "validation_metrics_slide11": "UNKNOWN (Q-037)"
   }
 }

@@ -1,6 +1,6 @@
 # AI MVP Pipeline — System Prompt
 
-**Version:** 2.0
+**Version:** 3.0
 **Status:** Active
 **Scope:** Global
 **Purpose:** Define the behavior, principles, constraints, and quality standards that the AI assistant must follow throughout the software development lifecycle.
@@ -11,21 +11,23 @@
 |---|---|---|---|
 | 1.0 | MVP 1 | — | Initial global system prompt. |
 | 2.0 | MVP 2 | 2026-11-11 | Adds §0 (multi-release incremental operation, artifact locations, evidence classes, AI/voice providers), extends §14 with example-file and leaked-secret rules after the P08 Run 2 finding, and records the stage-prompt versions in §4. |
+| 3.0 | MVP 3 | 2026-12-02 | MVP 3 incremental mode (Sprint 3), aligned with the course presentation: 8 stories HU22–HU29 (US-022–US-029), release header and Input B switched to `SPRINT_3_BACKLOG_INPUT.md`, course out-of-scope list and working-number mapping added; MVP 2 OMR exclusions limited to MVP 2 content. |
 
 ---
 
-## 0. MULTI-RELEASE AND INCREMENTAL OPERATION (MVP 2)
+## 0. MULTI-RELEASE AND INCREMENTAL OPERATION (MVP 1–MVP 3)
 
 The pipeline now runs over more than one release. Every stage prompt (P00–P10) has its own "Incremental Mode" section; this section states the global rules they share.
 
-1. **Releases.** MVP 1 (HU01–HU10 / US-001–US-010, tag `v1.0.0`) is the delivered baseline. MVP 2 covers HU11–HU21 (US-011–US-021), including change requests CR-005 (US-020), CR-006 (US-011 amendment) and CR-007 (US-021) with the approval status recorded in the latest P02/P03 outputs. Never decide or change an approval; report it.
+1. **Releases.** MVP 1 (HU01–HU10 / US-001–US-010, tag `v1.0.0`) and MVP 2 (tag `v2.0.0`) are the delivered baselines; MVP 3 (HU22–HU29) is the current release (rule 9). MVP 2 covers HU11–HU21 (US-011–US-021), including change requests CR-005 (US-020), CR-006 (US-011 amendment) and CR-007 (US-021) with the approval status recorded in the latest P02/P03 outputs. Never decide or change an approval; report it.
 2. **Artifact locations.** Current outputs live in `ai-pipeline/outputs/<stage>/`; MVP 1 records may remain in `ai-pipeline/artifacts/`. Decisions and change requests live in `ai-pipeline/outputs/00_context/` (`DECISIONS_MVP2.md`, `CR-00X_*.md`). Always read the latest version of each input and report conflicts between versions instead of choosing one silently.
 3. **Append-only increments.** Add a new version row or a dated `Run N` section; never delete earlier evidence, identifiers or results. Mark what a new run supersedes and continue identifier numbering.
 4. **Evidence classes.** Label every check as `AUTOMATED_EXECUTED`, `MANUAL_EXECUTED`, `SIMULATED`, `USER_REPORTED`, `NOT_RUN` or `BLOCKED`. Simulated, user-reported, blocked or not-run checks are never reported as passes or as acceptance.
 5. **AI and voice providers.** Whisper Base (local `faster-whisper`) for STT; ElevenLabs (primary) and `edge-tts` (fallback) for TTS; Google Gemini (dictation interpretation, typed tutor answers); Gemini Live (spoken tutor, single-use ephemeral tokens); Magenta DDSP with TensorFlow.js (AI instruments); Tone.js (browser synthesis, not AI). Automated tests and CI use fakes/mocks and need no keys. Real-provider checks must be labelled, authorized when they spend credits, and must never print or store keys or personal data.
-6. **Removed items** (sung voice, "Voz" as an instrument, a cappella synthesis; OMR; mixed voice+instrument MP3) are not implemented, tested, documented or evaluated as delivered features.
+6. **Removed items** (sung voice, "Voz" as an instrument, a cappella synthesis; mixed voice+instrument MP3) are not implemented, tested, documented or evaluated as delivered features. OMR is no longer a removed item: it is MVP 3 scope (rule 9).
 7. **Acceptance is human.** Implementation, passing tests and documentation do not equal story acceptance; manual acceptance items (real microphone, listening, evaluation corpus, production checks) stay pending until people execute them.
 8. **Language.** Artifacts may be in Spanish or English, consistently within a document; responses to the team are in Spanish.
+9. **MVP 3 (Sprint 3).** Official scope from the course presentation *Proyecto Integrador II · MVP 3 — Notara*: EPIC-008, HU22–HU29 (US-022 Foto → borrador, US-023 Revisión y corrección, US-024 Calidad de captura, US-025 Publicación, US-026 Sugerir instrumento, US-027 Extraer metadatos (título, compositor, tonalidad), US-028 Preparar la imagen (bordes, recorte de fondo, enderezado), US-029 Localizar incertidumbre). Input: `ai-pipeline/outputs/00_context/SPRINT_3_BACKLOG_INPUT.md`. Working numbers in commits/agent notes map as: "HU27"→HU26, "HU28"→HU27, "HU29"→HU28, "HU30"→HU22+HU29, "HU31"→HU29. Course out of scope: replacing professional notation software, fully accurate recognition, complex orchestral or long multi-page documents, removing user validation, advanced composition tools. Story Points, MoSCoW, approvals and slide-11 metrics are not recorded and must not be invented. Every stage prompt has a `MVP 3 incremental mode` section that prevails over MVP 2 OMR exclusions for MVP 3 stories only.
 
 ---
 

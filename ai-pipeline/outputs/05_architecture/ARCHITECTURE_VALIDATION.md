@@ -1,10 +1,12 @@
 # P05 Architecture Validation Report
 
+> **Current release:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, source: course presentation). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
 ## 1. Validation Metadata
 
 - **Validator:** P05 - Software Architecture Validation Prompt v2.0 (Senior Architecture Reviewer)
 - **Project:** Notara
-- **Release:** MVP 2 - Sprint 2 (Audio, Voice and TTS/STT)
+- **Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 - **Architecture Version:** 4.0 (CR-003 and HU11 authorization revalidation addenda below; original run preserved)
 - **Validation Date:** 2026-11-08
 - **Upstream statuses:** P02 v5.0, P03 v4.0, P04 v4.0; all `PASS_WITH_WARNINGS`
@@ -296,3 +298,38 @@ below for the current P06 review scope.
 This validates document traceability only; it does not certify new architecture
 or security controls. Existing P05 findings and Railway/HU11 validation gates
 remain open.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 1 (SUPERSEDED by rev. 2: used working numbers HU22–HU31)
+
+- **Validator:** `ai-pipeline/prompts/05_architecture/P05_validation.md` v3.0 (MVP 3 incremental mode)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency only; not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| ARCH-301 | PASS | - | All 4 MVP 3 endpoints mapped to components |
+| ARCH-302 | PASS | - | No provider key reaches the frontend (ADR-016) |
+| ARCH-303 | PASS | - | Dockerfile runtime deps match architecture |
+| ARCH-304 | PASS | - | ADR-016–ADR-021 recorded |
+
+**Carried warnings**
+
+- Memory of OpenCV + Whisper Base on the 1 GiB Railway service not measured; ADR-020 (two recognition paths) needs a follow-up decision.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 2 (alineado a la presentación del curso)
+
+- **Validator:** `ai-pipeline/prompts/05_architecture/P05_validation.md` v3.0 (MVP 3 incremental mode, official HU22–HU29)
+- **Result:** `PASS_WITH_WARNINGS`
+- **Evidence class:** `AUTOMATED_EXECUTED` (scripted checks over the stage artifacts) — document consistency, not product acceptance.
+
+| Check | Result | Severity | Detail |
+|---|---|---|---|
+| ARCH-301 | PASS | - | All 4 MVP 3 endpoints mapped to components |
+| ARCH-302 | PASS | - | No provider key reaches the frontend (ADR-016) |
+| ARCH-303 | PASS | - | Dockerfile runtime deps match architecture |
+| ARCH-304 | PASS | - | ADR-016–ADR-021 recorded |
+| ARCH-305 | PASS | - | Slide-9 conceptual pipeline mapped to components |
+
+**Carried warnings**
+
+- Memory of OpenCV + Whisper on the 1 GiB Railway service not measured; ADR-020 (two recognition paths) needs a decision.

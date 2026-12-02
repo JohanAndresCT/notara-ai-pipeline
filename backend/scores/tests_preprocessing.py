@@ -4,7 +4,7 @@ import cv2
 
 from django.test import TestCase
 
-from scores.preprocessing import preprocess_score_image
+from scores.preprocessing import _normalize_rect_angle, preprocess_score_image
 
 JPEG_MAGIC = b"\xff\xd8\xff"
 
@@ -61,10 +61,7 @@ def _dominant_line_angle(img: np.ndarray) -> float:
     coords = np.column_stack(np.where(thresh > 0))
     if len(coords) < 10:
         return 0.0
-    angle = cv2.minAreaRect(coords)[-1]
-    if angle < -45:
-        angle = 90 + angle
-    return angle
+    return _normalize_rect_angle(cv2.minAreaRect(coords)[-1])
 
 
 class PreprocessScoreImageTests(TestCase):
@@ -94,6 +91,21 @@ class PreprocessScoreImageTests(TestCase):
         angle = _dominant_line_angle(img)
         self.assertLess(abs(angle), 2.0,
                         f"expected < 2° residual, got {angle}")
+
+    def test_deskew_small_negative_angle(self):
+        # AC-110: -10° skew -> output upright (< 2°). OpenCV >= 4.5 reports this
+        # tilt as ~80°, which used to be mistaken for an extreme angle.
+        rotated = _rotate(_make_staff_image(), -10.0)
+        data = preprocess_score_image(_encode(rotated))
+        angle = _dominant_line_angle(_decode(data))
+        self.assertLess(abs(angle), 2.0,
+                        f"expected < 2° residual, got {angle}")
+
+    def test_normalize_rect_angle_both_conventions(self):
+        self.assertAlmostEqual(_normalize_rect_angle(80.0), -10.0)
+        self.assertAlmostEqual(_normalize_rect_angle(10.0), 10.0)
+        self.assertAlmostEqual(_normalize_rect_angle(-80.0), 10.0)
+        self.assertAlmostEqual(_normalize_rect_angle(-10.0), -10.0)
 
     def test_deskew_large_angle_skipped(self):
         # AC-110: 20° skew exceeds the ±15° limit; no correction attempted,

@@ -1,5 +1,7 @@
 # Notara UX Specification
 
+> **Current release:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, source: course presentation). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
 ## 0. Change Log
 
 | Version | Release | Summary |
@@ -17,8 +19,8 @@
 ## 1. Document Metadata
 
 - **Project:** Notara
-- **Version:** 4.5
-- **Release:** MVP 2 - Sprint 2 (Audio, Voice and TTS/STT)
+- **Version:** 5.0
+- **Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 - **Stage:** P04 - UX/UI
 - **Status:** `READY_WITH_ASSUMPTIONS`
 - **Source Artifacts:** `REQUIREMENTS.md` v5.6 and validation; `PRIORITIZATION.md` v4.6 and validation; `PRODUCT_VISION.md` v2.4; `DECISIONS_MVP2.md` (DEC-201–DEC-244 with approval states retained); `CR-003_WHISPER_TINY.md`; `CR-005_INSTRUMENTS.md`; `CR-006_GEMINI_DICTATION.md`; `CR-007_GEMINI_LIVE_TUTOR.md`; `UX_SPEC.md` v1.0.
@@ -553,3 +555,19 @@ define the product behaviors mapped in FLOW-020/021 above:
 The formal team approval record/date remains pending documentation (Q-030);
 the request receipt date is not presented as the approval date. The mapping
 does not constitute usability, accessibility, browser, or story acceptance.
+
+## Addendum — MVP 3 — Sprint 3 UX (as-built, 2026-12-02)
+
+Screens SCR-006 (create) and SCR-007 (edit) gain an image-input area. Copy below is as implemented (UX-PROP: not yet reviewed by UX).
+
+**Review screen (course slide 8, "Revisar antes de publicar").** The course proposes one screen to compare the photo with the result and finish with **Confirmar y Publicar**. As-built, review happens in the normal create/edit form: the ABC draft is editable, the OMR path shows the photo with low-confidence boxes (US-029) and the publish button completes US-025. **Gap:** no side-by-side photo/result view for the two-model path (US-023, AC-137).
+
+
+| Component | Story | Controls / states | Key messages (es) |
+|---|---|---|---|
+| `ScoreImageImporter` | US-022 | "Subir imagen de partitura", "Tomar foto" → modal preview ("Revisar imagen" / "Tomar foto de la partitura") → "Confirmar y procesar" / "Cancelar" → "Procesando..." | "Imagen procesada. Revisa y edita el borrador antes de publicarlo." · "Elige una imagen JPG, PNG o WebP." · "La imagen debe tener contenido y no superar los 4 MB." |
+| `ScoreRecognitionReport` | US-023 | Orange "Reportar un problema" (only after recognition) → dialog with optional comment | Placeholder "Por ejemplo: la segunda nota debería ser Re, no Mi." |
+| `InstrumentRecognizer` | US-026/027 | File input "Identificar instrumento desde partitura" + privacy notice M-12; "Analizando..." | "Datos identificados: …" · "El análisis no está disponible en este momento. Completa los campos manualmente." |
+| `ScoreScanner` | US-029 | "Escanear partitura (OMR)" → confirm replace → "Escaneando..."; ABC field marked AI-generated; canvas overlay with red boxes | "El ABC generado es una aproximación. Revísalo antes de publicar." · "Regiones con baja confianza — revisa el ABC en estas secciones:" |
+
+Open UX items: US-024 feedback copy and flow (Q-036); a single entry point instead of two parallel recognition buttons (HU22 two-model path vs OMR path); mobile camera acceptance at 360 px.

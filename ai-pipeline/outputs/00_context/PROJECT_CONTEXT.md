@@ -1,7 +1,9 @@
 # Project Context
 
-**Version:** 2.5
-**Release:** MVP 2 — Sprint 2 (Audio, Voice and TTS/STT)
+> **Current release:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, source: course presentation). The `Run — MVP 3` / `Addendum — MVP 3` sections are current; earlier content is preserved MVP 1/MVP 2 history.
+
+**Version:** 3.0
+**Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 **Supersedes:** Version 2.3 (HU14 wording and MVP 1 question status), version 2.2, version 2.1 (MVP 2, proposals pending) and version 1.0 (MVP 1, repository tag `v1.0.0`)
 **last edited by:** Johan Andrés Ceballos
 **Mode:** Incremental update. All MVP 1 content is preserved; MVP 2 content is added and marked.
@@ -487,3 +489,36 @@ source check, not a browser acceptance result.
 **Prompt limitation:** the current P00/P01 prompts predate HU19 and CR-005–CR-007.
 This addendum preserves their historical instructions and supersedes the
 previous pending-scope classification based on the project-lead confirmation.
+
+## Addendum — MVP 3 — Sprint 3 activation (2026-12-02)
+
+OMR / image recognition, listed above as the future MVP 3 phase (FUT-002), is now the active Sprint 3 scope. The product owner requested HU22–HU29 (prompts `P06.22`–`P06.25`, `P06.X_US-027`–`US-030` (working numbers), `.agents/tasks/hu31-plan.md`). New external dependencies: **Roboflow Serverless** (symbol detection) and **Gemini Vision** (instrument and metadata). Images are processed in memory and not stored, except explicit problem reports (HU23). HU26 has no source. Requirements: `02_requirements/REQUIREMENTS.md` v6.0 §6.4.
+### MVP 3 release scope (P00 v3.0 run, 2026-12-02)
+
+Source: Input B `SPRINT_3_BACKLOG_INPUT.md`, compiled from the course presentation *Proyecto Integrador II · MVP 3 — Notara*. Story Points and MoSCoW: `PENDING`.
+
+**Problem.** "Una foto no es todavía una partitura digital": manual transcription takes time and knowledge; captures are imperfect (blur, shadows, crops, tilt); automatic results contain errors that are hard to locate. **Objective:** reduce manual work without losing control over the score. **Experience:** Capturar → Reconocer → Revisar → Publicar.
+
+| HU | Story | Feature (course) | Moment | SP | MoSCoW |
+|---|---|---|---|---|---|
+| HU22 | US-022 | Foto → borrador: printed or handwritten score to editable ABC or text | Reconocer | PENDING | PENDING |
+| HU23 | US-023 | Revisión y corrección: compare the original photo with the result and correct | Revisar | PENDING | PENDING |
+| HU24 | US-024 | Calidad de captura: warn about blur, poor lighting, cropping or multiple pages | Capturar | PENDING | PENDING |
+| HU25 | US-025 | Publicación: publish the corrected result with title, instrument and description | Publicar | PENDING | PENDING |
+| HU26 | US-026 | Sugerir instrumento: infer it from clef, range and layout | Reconocer | PENDING | PENDING |
+| HU27 | US-027 | Extraer metadatos: fill title, composer and tonality from the image | Reconocer | PENDING | PENDING |
+| HU28 | US-028 | Preparar la imagen: detect edges, crop background, deskew | Capturar | PENDING | PENDING |
+| HU29 | US-029 | Localizar incertidumbre: highlight doubtful measures or regions | Revisar | PENDING | PENDING |
+
+**Out of scope (course, slide 12):** replacing professional notation software; fully accurate recognition; complex orchestral or long multi-page documents; removing user validation; advanced composition/editing tools.
+
+**Change note CN-301.** FUT-002 (OMR / image recognition) moves from *Future* to the MVP 3 release. OOS-002 ("OMR in MVP 2") stays true for MVP 2 content. Working numbers used in commits and agent notes ("HU27"–"HU31") map to the official HU26–HU29 (`SPRINT_3_BACKLOG_INPUT.md` §4).
+
+| Technology (as-built) | Use | Status | Risks | Alternatives considered |
+|---|---|---|---|---|
+| Roboflow Serverless (`sheet-music-player/13`, `sheet-music-9gkme/3`) | HU22 notes + staves | FACT (in code) | Detection only (no ABC); generic `music-note` class; quota/cost; availability | Roboflow Workflows with ABC step; self-hosted OMR (Audiveris, oemer) |
+| Roboflow `music-score-detail/8` (+ Active Learning) | HU29 | FACT | Low confidence on real photos; crops sent to a third party (Q-035) | Reuse HU22 path only |
+| Gemini Vision (`gemini-3.5-flash-lite`) | HU26/HU27 | FACT | Latency > 8 s on images; model config changes (`thinkingLevel`); privacy notice required | Roboflow classifier (discarded: no suitable model) |
+| OpenCV / NumPy | HU22 note analysis, HU28 | FACT | Needs `libgl1`/`libglib2.0-0` in the image; memory on 1 GiB service | Pillow-only heuristics |
+| pdf2image / Poppler | HU26 PDF | FACT | Poppler missing on Windows dev machines | Client-side PDF rendering |
+

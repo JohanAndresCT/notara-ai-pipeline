@@ -14,12 +14,14 @@
 | 4.4 | MVP 2 | Reconciles source versions and records CR-005/006/007 as pending changes; no new story is prioritized and the 31-SP HU11–HU19 plan is unchanged. |
 | 4.5 | MVP 2 | Adds an as-built implementation evidence note from P06 without changing planned scope, priority, estimates, capacity, assignments, release status, or CR approval states. |
 | 4.6 | MVP 2 | Reconciles project-lead-reported team approval of CR-005/006/007 and P02 v5.6. Adds US-020/US-021 to the approved scope register without assigning priority, estimates, delivery order, or capacity. The known HU11–HU19 plan remains 31 SP. |
+| 5.1 | MVP 3 | Aligned with the course presentation (HU22–HU29); §13 reordered by the four moments; partial deliveries (US-023, US-027, US-028) made explicit. |
+| 5.0 | MVP 3 | Sprint 3 plan (image recognition / OMR): FUT-002 and OOS-002 promoted into scope; US-022–US-029 added with delivery order and as-built status (section 13). Priority, MoSCoW and Story Points are not inferred. |
 
 ## 1. Document Metadata
 
 - **Project:** Notara
-- **Version:** 4.6
-- **Release:** MVP 2 - Sprint 2 (Audio, Voice and TTS/STT)
+- **Version:** 5.1
+- **Release:** MVP 3 — Sprint 3 (Del papel a la partitura digital, HU22–HU29); MVP 1 and MVP 2 preserved as baseline
 - **Stage:** P03 - Planning
 - **Status:** `READY_WITH_ASSUMPTIONS`
 - **Source Artifacts:**
@@ -107,7 +109,7 @@ MVP 1 Supporting (HU03, HU05, HU06) remains delivered.
 
 | ID | Capability | Reason for Deferral | Priority |
 |---|---|---|---|
-| FUT-002 | Image recognition / OMR | Reserved for MVP 3. | P3 |
+| ~~FUT-002~~ | Image recognition / OMR | **Promoted to MVP 3 / Sprint 3 in v5.0** (section 13). | — |
 | FUT-004 | Sung solfege with rhythmic synchronization | DEC-206. | P3 |
 | FUT-005 | Single MP3 mixing voice and instrument | DEC-204. | P3 |
 | FUT-006 | Email verification, account recovery | Not in the MVP 2 backlog. | P3 |
@@ -119,7 +121,7 @@ MVP 1 Supporting (HU03, HU05, HU06) remains delivered.
 
 | ID | Excluded Item | Reason |
 |---|---|---|
-| OOS-002 | OMR in MVP 2 | MVP 3. |
+| OOS-002 | OMR in MVP 2 | Delivered in MVP 3 / Sprint 3 instead (section 13). |
 | OOS-003 | Image uploads | HU19 loads text files only. |
 | OOS-005 | Differentiated roles | HU16/HU17 are enablers, not roles. |
 | OOS-006 | Comment editing | DEC-211 ratifies deletion only. |
@@ -159,7 +161,7 @@ The **minimum coherent validation slice** is 1a, 2a, 2b, 2c and 3: dictate → p
 | 1 | Address MVP 1 `NEEDS_ITERATION` findings not covered by Sprint 2 (e.g. P10 EVAL-001 security concern). | Team decision (PRE-010) | Reduces carried risk. |
 | 2 | Revisit dictation vocabulary (octaves, dotted notes) with evidence from US-011 use. | Q-021; usage evidence | Richer dictation. |
 | 3 | Evaluate sung solfege and mixed MP3. | FUT-004, FUT-005; new decision | Richer listening. |
-| 4 | OMR / image recognition. | MVP 3 decision | Next product phase. |
+| 4 | OMR / image recognition. | MVP 3 decision | **Planned and delivered in Sprint 3 — see section 13.** |
 
 ## 6. Dependencies, Decisions, and Risks
 
@@ -323,3 +325,34 @@ the request receipt date is not represented as the approval date. The 31-SP
 known plan is unchanged and is not a plan for all approved scope. No estimates
 or priorities are invented. This is not a sprint commitment; dates, owners,
 budget, storage and acceptance preconditions remain open as recorded.
+
+## 13. MVP 3 — Sprint 3 Plan (Score Image Recognition / OMR)
+
+Added in v5.0 from P02 v6.0 (EPIC-008). Delivery status reflects the code on branch `pipeline/mvp2-p00-context` on 2026-12-02 (P06 artifacts), not formal acceptance. Priority, MoSCoW and Story Points were not provided by the team and are left `null` in `product_backlog.json`.
+
+### 13.1 Delivery order (by the course's four moments)
+
+| Order | Moment | Story | Depends on | Delivery status | Rationale |
+|---|---|---|---|---|---|
+| 1 | Capturar | US-028 Preparar la imagen (HU28) | — | PARTIAL (no background/page detection) | Input quality for every recognition path. |
+| 2 | Reconocer | US-022 Foto → borrador (HU22) | US-028 | IMPLEMENTED | Core MVP 3 promise. |
+| 3 | Reconocer | US-026 Sugerir instrumento (HU26) | — | IMPLEMENTED | Vision call reused by US-027. |
+| 4 | Reconocer | US-027 Extraer metadatos (HU27) | US-026 | PARTIAL (tonality missing) | Same Gemini call, more fields. |
+| 5 | Revisar | US-029 Localizar incertidumbre (HU29) | US-022 | IMPLEMENTED | Shows where to review. |
+| 6 | Revisar | US-023 Revisión y corrección (HU23) | US-022 | PARTIAL (no side-by-side view) | Correction + private reports for model improvement. |
+| 7 | Publicar | US-025 Publicación (HU25) | US-023, US-004 | IMPLEMENTED | Normal publish flow, now tested. |
+| 8 | Capturar | US-024 Calidad de captura (HU24) | — | NOT_IMPLEMENTED | Blocked by Q-036. |
+
+### 13.2 Preconditions and risks
+
+| ID | Item | Status |
+|---|---|---|
+| PRE-301 | `ROBOFLOW_API_KEY`, `ROBOFLOW_MODEL_ID=music-score-detail/8` and model IDs configured in each environment. | Local: done. Railway: variables added 2026-12-02; deployment pending (repo not connected to the service). |
+| PRE-302 | Docker image includes `libgl1`, `libglib2.0-0` and `poppler-utils` (OpenCV / pdf2image). | Done (commit `4ecb0c8`). |
+| RISK-301 | OMR accuracy is low on real photos (the OMR path (HU22/HU29) marked 11/12 measures as low confidence on a clean synthetic score). | Open — mitigated by HU29 overlay and BR-037 (draft only). |
+| RISK-302 | Dependence on external providers (Roboflow, Gemini) for availability and cost. | Open — all flows degrade to manual entry. |
+| RISK-303 | 3 automated tests failing on the branch (2 OMR measure-grouping, 1 deskew angle). | Closed 2026-12-02 (P07 BUG-301/302; 177 tests pass). |
+
+### 13.3 Cut line
+
+If Sprint 3 capacity is exceeded, drop in this order: US-024 → the alternative OMR path inside US-022 → US-029 overlay. US-022, US-023, US-025, US-026, US-027 and US-028 form the minimum MVP 3 increment (one story per moment).

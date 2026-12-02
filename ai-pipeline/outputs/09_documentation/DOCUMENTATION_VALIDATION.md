@@ -1,5 +1,7 @@
 # P09 Documentation Validation Report
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 > Historical note: sections 1–21 below record the validation dated 2026-10-14. The latest validation is the incremental review in section 22 (2026-11-11); use that decision for the current P09 gate.
 
 ## 1. Validation Metadata
@@ -413,3 +415,15 @@ documentation and unrun MkDocs build remain explicit warnings.
 Observación: `REQUIREMENTS_COVERAGE.md` conserva la cifra 165/164 dentro de la descripción histórica de P06 (correcta como registro de esa etapa).
 
 **Resultado:** `PASS_WITH_WARNINGS` (limitaciones de verificación manual y rotación de clave pendientes).
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — P09_validation v3.0
+
+- **Resultado:** `PASS_WITH_WARNINGS`
+
+| Check | Resultado | Detalle |
+|---|---|---|
+| DOC-VAL-301 Funciones MVP 3 documentadas coinciden con evidencia P06 | PASS | `USER_GUIDE.md` cubre HU22, HU23, HU25, HU26/27 y (nuevo) HU28–HU29; `API.md` y `SETUP.md` listan endpoints y variables. |
+| DOC-VAL-302 US-024 no se presenta como disponible | PASS | Solo aparece como pendiente (Q-036). |
+| DOC-VAL-303 Sin API keys ni datos personales en docs/artefactos | PASS | Búsqueda del valor de la key de Roboflow en el repo (excepto `.env`, ignorado por Git): 0 coincidencias. |
+| DOC-VAL-304 FUT-002 OMR ya no figura como futuro para MVP 3 | PASS | P00 CN-301, P03 v5.0. |
+| DOC-VAL-305 Despliegue descrito con su estado real | WARN | Producción aún en MVP 2; documentado como pendiente en P08. |

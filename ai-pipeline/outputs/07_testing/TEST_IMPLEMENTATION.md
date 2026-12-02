@@ -1,5 +1,7 @@
 # Implementación y ejecución de pruebas - P07
 
+> **Release vigente:** MVP 3 — Sprint 3 (*Del papel a la partitura digital*, HU22–HU29, fuente: presentación del curso). Las secciones `Run — MVP 3` / `Addendum — MVP 3` son la versión actual; el contenido anterior es historial preservado del MVP 1 y MVP 2.
+
 ## 1. Metadatos
 
 - Proyecto abierto: `c:\Users\aleja.DESKTOP-J7B21IN\OneDrive\Desktop\notara-ai-pipeline\notara-ai-pipeline`
@@ -151,3 +153,13 @@ Sin cambios de código de producto en esta corrida.
 ### R2.3 No automatizado (por diseño)
 
 Micrófono, WebGL/DDSP, AudioWorklet y WebSocket de Gemini Live dependen del navegador y de proveedores; quedan como SIMULATED (P06) o NOT_RUN (manual).
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — P07_test_generation v3.0
+
+| Archivo | Tests nuevos | Cubre |
+|---|---|---|
+| `backend/scores/tests_publish_recognized.py` (nuevo) | 4: publicar borrador corregido, sin datos de reconocimiento, validación existente, reconocer no publica | US-025 AC-131, AC-132; BR-036, BR-037 |
+| `backend/scores/tests_omr.py` | 2: agrupación por pentagrama con una barra por sistema; respaldo por columnas sin barras | US-022 (OMR path) AC-114/116, US-029 |
+| `backend/scores/tests_preprocessing.py` | 2: deskew con −10°; normalización de ángulo en ambas convenciones de OpenCV | US-028 AC-110 |
+
+Todos con proveedores mockeados; ninguno llama a Roboflow ni Gemini.
