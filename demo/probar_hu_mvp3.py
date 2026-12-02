@@ -4,18 +4,22 @@ Uso:  .venv\\Scripts\\python demo\\probar_hu_mvp3.py [imagen.png]
 Requiere el backend en http://127.0.0.1:8000. Crea (o reutiliza) un usuario demo.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 import requests
 
-BASE = "http://127.0.0.1:8000/api/v1"
-EMAIL, PASSWORD = "demo@notara.test", "DemoNotara2026!"
+# Local by default; for another environment set NOTARA_ORIGIN, NOTARA_EMAIL and NOTARA_PASSWORD.
+ORIGIN = os.environ.get("NOTARA_ORIGIN", "http://127.0.0.1:8000").rstrip("/")
+BASE = f"{ORIGIN}/api/v1"
+EMAIL = os.environ.get("NOTARA_EMAIL", "demo@notara.test")
+PASSWORD = os.environ.get("NOTARA_PASSWORD", "DemoNotara2026!")
 IMG = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "partituras" / "01_estrellita.png"
 
 s = requests.Session()
 s.get(f"{BASE}/csrf/")
-h = lambda: {"X-CSRFToken": s.cookies.get("csrftoken", ""), "Referer": "http://127.0.0.1:8000/"}
+h = lambda: {"X-CSRFToken": s.cookies.get("csrftoken", ""), "Referer": f"{ORIGIN}/"}
 
 r = s.post(f"{BASE}/auth/register/", json={"name": "Demo", "email": EMAIL, "password": PASSWORD}, headers=h())
 if r.status_code >= 400:

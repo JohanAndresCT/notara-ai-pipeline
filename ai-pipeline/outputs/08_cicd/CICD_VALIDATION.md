@@ -239,3 +239,19 @@ Desbloqueo: conectar el repositorio (rama `pipeline/mvp2-p00-context`) al servic
 | P08-VAL-305 Reconocimiento real en producción | No ejecutado (requiere sesión de usuario en producción) | `NOT_RUN` |
 
 Avisos: el servicio no tiene repo conectado (despliegue por CLI, sin el gate de CI); cuenta Railway en trial (~10 días); memoria de Whisper + OpenCV en 1 GB sin medir bajo carga.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 3 (smoke real en producción)
+
+- **Resultado:** `PASS_WITH_WARNINGS` — `MANUAL_EXECUTED` con Roboflow y Gemini reales, cuenta de prueba `demo-mvp3@notara.test` (credenciales en `demo/.env.prod-demo`, ignorado por Git). Redespliegue previo `c0bbf0c` (restaura el escáner OMR en la UI, VAL-308).
+
+| Check | Imagen | Resultado |
+|---|---|---|
+| P08-VAL-305a HU22 foto → borrador | `01_estrellita.png` (limpia) | 200 — ABC idéntico a la melodía (8/8 compases) |
+| P08-VAL-305b HU22 con foto torcida y borrosa | `04_estrellita_foto_torcida.png` | 422 `IMAGE_NOT_RECOGNIZED` con mensaje claro; 28 notas detectadas pero conversión rechazada (no inventa partitura) |
+| P08-VAL-305c HU22 (vía OMR) + HU29 | limpia / torcida | 200 — ABC aproximado; 11/12 y 7/11 compases marcados como dudosos con regiones |
+| P08-VAL-305d HU26/HU27 instrumento y metadatos | ambas | 200 — `Piano`, título `Estrellita` |
+| P08-VAL-306 Estabilidad | logs del despliegue | Sin errores, sin reinicios de worker |
+
+No ejecutado en producción: publicar (HU25) y enviar reportes (HU23), para no crear contenido público ni datos de revisión.
+
+Hallazgo: el preprocesado de HU28 solo se aplica en el camino OMR; el camino de dos modelos de HU22 recibe la foto sin enderezar, por eso falla con la foto torcida (seguimiento: aplicar `preprocess_score_image` antes de HU22).
