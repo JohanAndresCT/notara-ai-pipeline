@@ -42,6 +42,7 @@
 | VAL-305 | Medium | OMR accuracy is low: on a clean synthetic score 11/12 measures had confidence < 0.60 (0.42–0.68). HU22 recognised the same score exactly. | Open — accepted as draft-only (BR-037) with HU29 overlay. |
 | VAL-306 | Low | No real-photo corpus or device (mobile camera) acceptance for HU22. | Open. |
 | VAL-307 | Low | US-025 lacks an end-to-end recognition → publish test. | Fixed at API level (`tests_publish_recognized.py`); browser E2E still open. |
+| VAL-308 | High | Merge `9542212` removed `ScoreScanner` from the create/edit forms: the OMR path of US-022 and the US-029 overlay were deployed in the backend but unreachable in the UI (production bundle lacked "Escanear partitura (OMR)"). | Fixed in `c0bbf0c` and redeployed 2026-12-02; production bundle now contains the scanner and overlay strings. |
 
 ## 4. Verdict
 
