@@ -424,6 +424,9 @@ input::placeholder, textarea::placeholder { color: #a69eb2; }
 .content-field textarea, .field > textarea { width: 100%; border: 1px solid #ddd2e3; border-radius: 9px; padding: 14px; min-height: 215px; resize: vertical; outline: none; line-height: 1.6; }
 .content-field textarea { font-family: var(--mono); font-size: 13px; }
 .content-field textarea:focus, .field > textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(124,58,237,.09); }
+/* AC-118 (HU30): OMR-scanned content is visually marked as AI-generated. */
+.content-field.ai-generated textarea { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.12); background: #faf7ff; }
+.content-field.ai-generated > label::after { content: "Generado por IA (OMR)"; margin-left: 8px; font-size: 10px; font-weight: 600; color: #7c3aed; background: rgba(124,58,237,.08); border-radius: 999px; padding: 2px 8px; vertical-align: middle; white-space: nowrap; }
 .field-help { display: flex; justify-content: space-between; gap: 14px; color: var(--muted); font-size: 10px; margin-top: 6px; }
 .field-help strong { white-space: nowrap; }.field-help .over { color: var(--red); }
 .has-error .input-wrap, .has-error textarea { border-color: var(--red); background: #fffafa; }

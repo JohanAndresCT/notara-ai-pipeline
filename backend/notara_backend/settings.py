@@ -170,7 +170,7 @@ VOICE_COMMENT_MAX_CHARS = 1000  # DEC-231
 
 # CR-006 / BR-032: Gemini rewrites uninterpretable dictation transcripts (text only).
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 GEMINI_TIMEOUT_SECONDS = int(os.getenv("GEMINI_TIMEOUT_SECONDS", "8"))
 # HU21 / CR-007: conversational tutor with Gemini Live (ephemeral tokens; key stays on the server).
 TUTOR_LIVE_MODEL = os.getenv("TUTOR_LIVE_MODEL", "gemini-2.5-flash-native-audio-latest").strip()

@@ -57,6 +57,13 @@ export default function ScoreScanner({ hasContent, onResult, onLoadingChange, di
         });
         return;
       }
+      if (result.abc.length > 1000) {
+        setFeedback({
+          kind: "error",
+          text: "El ABC generado supera los 1.000 caracteres. Usa una imagen con menos compases o recorta la partitura.",
+        });
+        return;
+      }
       onResult(result.abc);
       let text = "El ABC generado es una aproximación. Revísalo antes de publicar.";
       if (result.failed_measures.length > 0) {

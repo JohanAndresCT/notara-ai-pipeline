@@ -17,6 +17,7 @@ export default function ScoreCreatePage() {
   const [instrument, setInstrument] = useState("");
   const [recognizing, setRecognizing] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [aiGenerated, setAiGenerated] = useState(false);
   const [errors, setErrors] = useState(emptyErrors);
   const [formError, setFormError] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
@@ -25,6 +26,7 @@ export default function ScoreCreatePage() {
   function insertAbc(text: string) {
     setContent(text);
     setFormat("ABC");
+    setAiGenerated(false);
     setErrors((current) => {
       if (!current.content) return current;
       const next = { ...current };
@@ -32,6 +34,12 @@ export default function ScoreCreatePage() {
       return next;
     });
     window.setTimeout(() => contentRef.current?.focus(), 0);
+  }
+
+  // AC-118: only OMR-scanned content marks the field as AI-generated; typing clears the mark.
+  function handleScanResult(abc: string) {
+    insertAbc(abc);
+    setAiGenerated(true);
   }
 
   // BR-025 / DEC-239: empty field → full document; ABC field → append the dictated line.
@@ -118,11 +126,11 @@ export default function ScoreCreatePage() {
           <div className="input-tools" aria-label="Otras formas de crear la partitura" role="group">
             <DictationPanel title={title} disabledReason={dictationBlockReason(content, format)} onResult={handleDictation} />
             <AbcFileLoader hasContent={Boolean(content.trim())} onLoad={insertAbc} />
-            <ScoreScanner hasContent={Boolean(content.trim())} onResult={insertAbc} onLoadingChange={setScanning} disabled={isPublishing} />
+            <ScoreScanner hasContent={Boolean(content.trim())} onResult={handleScanResult} onLoadingChange={setScanning} disabled={isPublishing} />
           </div>
-          <div className={`field content-field ${errors.content ? "has-error" : ""}`}>
+          <div className={`field content-field ${errors.content ? "has-error" : ""} ${aiGenerated ? "ai-generated" : ""}`}>
             <label htmlFor="score-content">Tu partitura <b>*</b></label>
-            <textarea ref={contentRef} id="score-content" name="content" maxLength={MAX_CONTENT} required rows={8} value={content} onChange={(event) => setContent(event.target.value)} placeholder={format === "ABC" ? "X:1\nT:Mañana en Sol\nM:4/4\nL:1/8\nK:G\nGABc d2 B2" : "Escribe aquí tu idea musical..."} aria-invalid={Boolean(errors.content)} aria-describedby={errors.content?.length ? "score-content-error" : undefined} />
+            <textarea ref={contentRef} id="score-content" name="content" maxLength={MAX_CONTENT} required rows={8} value={content} onChange={(event) => { setContent(event.target.value); setAiGenerated(false); }} placeholder={format === "ABC" ? "X:1\nT:Mañana en Sol\nM:4/4\nL:1/8\nK:G\nGABc d2 B2" : "Escribe aquí tu idea musical..."} aria-invalid={Boolean(errors.content)} aria-describedby={errors.content?.length ? "score-content-error" : undefined} data-ai-generated={aiGenerated || undefined} />
             <div className="field-help"><span>Mantenla clara y fácil de leer.</span><strong>{content.length} / 1.000 · Máximo 1.000 caracteres</strong></div>
             {errors.content?.length ? <FieldError id="score-content-error" text={errors.content[0]} /> : null}
           </div>

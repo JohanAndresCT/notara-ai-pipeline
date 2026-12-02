@@ -26,6 +26,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
   const [saving, setSaving] = useState(false);
   const [recognizing, setRecognizing] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [aiGenerated, setAiGenerated] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
 
   function insertAbc(text: string) {
     setValues((current) => ({ ...current, content: text, format: "ABC" }));
+    setAiGenerated(false);
     setErrors((current) => {
       if (!current.content) return current;
       const next = { ...current };
@@ -52,6 +54,12 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
       return next;
     });
     window.setTimeout(() => contentRef.current?.focus(), 0);
+  }
+
+  // AC-118: only OMR-scanned content marks the field as AI-generated; typing clears the mark.
+  function handleScanResult(abc: string) {
+    insertAbc(abc);
+    setAiGenerated(true);
   }
 
   function handleDictation(result: DictationResult) {
@@ -132,11 +140,11 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
           <div className="input-tools" aria-label="Otras formas de editar la partitura" role="group">
             <DictationPanel title={values.title} disabledReason={dictationBlockReason(values.content, values.format)} onResult={handleDictation} />
             <AbcFileLoader hasContent={Boolean(values.content.trim())} onLoad={insertAbc} />
-            <ScoreScanner hasContent={Boolean(values.content.trim())} onResult={insertAbc} onLoadingChange={setScanning} disabled={saving} />
+            <ScoreScanner hasContent={Boolean(values.content.trim())} onResult={handleScanResult} onLoadingChange={setScanning} disabled={saving} />
           </div>
-          <div className={`field content-field ${errors.content ? "has-error" : ""}`}>
+          <div className={`field content-field ${errors.content ? "has-error" : ""} ${aiGenerated ? "ai-generated" : ""}`}>
             <label htmlFor="edit-content">Tu partitura <b>*</b></label>
-            <textarea ref={contentRef} id="edit-content" maxLength={MAX_CONTENT} required rows={8} value={values.content} onChange={(event) => setValues({ ...values, content: event.target.value })} aria-invalid={Boolean(errors.content)} aria-describedby={errors.content?.length ? "edit-content-error" : undefined} />
+            <textarea ref={contentRef} id="edit-content" maxLength={MAX_CONTENT} required rows={8} value={values.content} onChange={(event) => { setValues({ ...values, content: event.target.value }); setAiGenerated(false); }} aria-invalid={Boolean(errors.content)} aria-describedby={errors.content?.length ? "edit-content-error" : undefined} data-ai-generated={aiGenerated || undefined} />
             <div className="field-help"><span>Mantenla clara y fácil de leer.</span><strong>{values.content.length} / 1.000 · Máximo 1.000 caracteres</strong></div>
             {errors.content?.length ? <span className="field-error" id="edit-content-error">{errors.content[0]}</span> : null}
           </div>
