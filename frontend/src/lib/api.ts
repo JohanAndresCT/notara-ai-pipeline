@@ -653,3 +653,47 @@ export async function recognizeInstrument(file: File): Promise<ScoreMetadata> {
   };
 }
 
+// HU30 — OMR scan: image/PDF of a score to ABC notation (FEAT-003).
+export interface OmrResult {
+  abc: string | null;
+  failed_measures: number[];
+  confidence_map: Record<number, number>;
+}
+
+/** Distinguishes "service down / request failed" from "no symbols recognized". */
+export class OmrServiceError extends Error {
+  constructor(message = "El reconocimiento no está disponible en este momento.") {
+    super(message);
+    this.name = "OmrServiceError";
+  }
+}
+
+export async function scanScore(file: File): Promise<OmrResult> {
+  let csrfToken: string;
+  try {
+    csrfToken = await getCsrfToken();
+  } catch {
+    throw new OmrServiceError();
+  }
+  const body = new FormData();
+  body.append("file", file);
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/scores/omr/", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": csrfToken },
+      body,
+    });
+  } catch {
+    throw new OmrServiceError();
+  }
+  if (!response.ok) throw new OmrServiceError();
+  const payload = (await response.json().catch(() => ({}))) as Partial<OmrResult>;
+  return {
+    abc: payload.abc ?? null,
+    failed_measures: Array.isArray(payload.failed_measures) ? payload.failed_measures : [],
+    confidence_map: payload.confidence_map ?? {},
+  };
+}
+

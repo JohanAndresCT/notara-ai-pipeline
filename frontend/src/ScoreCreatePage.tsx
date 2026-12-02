@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import AbcFileLoader from "./AbcFileLoader";
 import DictationPanel from "./DictationPanel";
 import InstrumentRecognizer from "./InstrumentRecognizer";
+import ScoreScanner from "./ScoreScanner";
 import { instrumentOptions, publishScore, type DictationResult, type PublishedScore } from "./lib/api";
 import { dictationBlockReason, mergeDictation } from "./lib/dictationMerge";
 import Icon from "./Icon";
@@ -15,6 +16,7 @@ export default function ScoreCreatePage() {
   const [title, setTitle] = useState("");
   const [instrument, setInstrument] = useState("");
   const [recognizing, setRecognizing] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [errors, setErrors] = useState(emptyErrors);
   const [formError, setFormError] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
@@ -116,6 +118,7 @@ export default function ScoreCreatePage() {
           <div className="input-tools" aria-label="Otras formas de crear la partitura" role="group">
             <DictationPanel title={title} disabledReason={dictationBlockReason(content, format)} onResult={handleDictation} />
             <AbcFileLoader hasContent={Boolean(content.trim())} onLoad={insertAbc} />
+            <ScoreScanner hasContent={Boolean(content.trim())} onResult={insertAbc} onLoadingChange={setScanning} disabled={isPublishing} />
           </div>
           <div className={`field content-field ${errors.content ? "has-error" : ""}`}>
             <label htmlFor="score-content">Tu partitura <b>*</b></label>
@@ -124,7 +127,7 @@ export default function ScoreCreatePage() {
             {errors.content?.length ? <FieldError id="score-content-error" text={errors.content[0]} /> : null}
           </div>
           {formError ? <p className="form-error" role="alert">{formError}</p> : null}
-          <div className="form-actions"><a className="button secondary" href="/">Cancelar</a><button className="button primary" type="submit" disabled={isPublishing || recognizing}>{isPublishing ? "Publicando..." : <>Crear partitura <Icon name="arrowRight" size={16} /></>}</button></div>
+          <div className="form-actions"><a className="button secondary" href="/">Cancelar</a><button className="button primary" type="submit" disabled={isPublishing || recognizing || scanning}>{isPublishing ? "Publicando..." : <>Crear partitura <Icon name="arrowRight" size={16} /></>}</button></div>
         </section>
         <aside className="editor-aside">
           <section className="tip-card"><span aria-hidden="true"><Icon name="sparkles" size={20} /></span><div><strong>Una pequeña idea puede llegar lejos.</strong><p>Comparte una melodía, un ejercicio o un boceto. Tu partitura puede inspirar a alguien.</p></div></section>

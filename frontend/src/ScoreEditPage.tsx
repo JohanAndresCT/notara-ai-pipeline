@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import AbcFileLoader from "./AbcFileLoader";
 import DictationPanel from "./DictationPanel";
 import InstrumentRecognizer from "./InstrumentRecognizer";
+import ScoreScanner from "./ScoreScanner";
 import { getScore, instrumentOptions, updateScore, type DictationResult, type PublishedScore } from "./lib/api";
 import { dictationBlockReason, mergeDictation } from "./lib/dictationMerge";
 import Icon from "./Icon";
@@ -24,6 +25,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [recognizing, setRecognizing] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -130,6 +132,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
           <div className="input-tools" aria-label="Otras formas de editar la partitura" role="group">
             <DictationPanel title={values.title} disabledReason={dictationBlockReason(values.content, values.format)} onResult={handleDictation} />
             <AbcFileLoader hasContent={Boolean(values.content.trim())} onLoad={insertAbc} />
+            <ScoreScanner hasContent={Boolean(values.content.trim())} onResult={insertAbc} onLoadingChange={setScanning} disabled={saving} />
           </div>
           <div className={`field content-field ${errors.content ? "has-error" : ""}`}>
             <label htmlFor="edit-content">Tu partitura <b>*</b></label>
@@ -138,7 +141,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
             {errors.content?.length ? <span className="field-error" id="edit-content-error">{errors.content[0]}</span> : null}
           </div>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
-          <div className="form-actions"><a className="button secondary" href={`/scores/${scoreId}`}>Cancelar</a><button className="button primary" type="submit" disabled={saving || recognizing}>{saving ? "Guardando..." : <>Guardar cambios <Icon name="arrowRight" size={16} /></>}</button></div>
+          <div className="form-actions"><a className="button secondary" href={`/scores/${scoreId}`}>Cancelar</a><button className="button primary" type="submit" disabled={saving || recognizing || scanning}>{saving ? "Guardando..." : <>Guardar cambios <Icon name="arrowRight" size={16} /></>}</button></div>
         </section>
         <aside className="editor-aside">
           <section className="tip-card"><span aria-hidden="true"><Icon name="sparkles" size={20} /></span><div><strong>Tu partitura, mejorada.</strong><p>Actualiza los datos para que otros músicos la encuentren y entiendan tu idea.</p></div></section>
