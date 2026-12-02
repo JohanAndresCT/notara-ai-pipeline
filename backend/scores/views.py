@@ -500,4 +500,5 @@ def omr_view(request):
         "abc": result["abc"],
         "failed_measures": result["failed_measures"],
         "confidence_map": result["confidence_map"],
+        "failed_regions": result["failed_regions"],
     })

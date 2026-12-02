@@ -43,18 +43,19 @@ def _detections(conf2: float = 0.9) -> list:
 class RunOmrTests(TestCase):
     @patch("scores.omr._call_roboflow")
     def test_run_omr_happy_path(self, mock_roboflow):
-        mock_roboflow.return_value = _detections(conf2=0.9)
+        mock_roboflow.return_value = (_detections(conf2=0.9), 800, 600)
         result = run_omr(_real_jpeg_bytes())
         self.assertIsNotNone(result["abc"])
         self.assertTrue(result["abc"].startswith("X:1"))
         self.assertIn(" | ", result["abc"])
         self.assertEqual(result["failed_measures"], [])
         self.assertTrue(all(c >= 0.6 for c in result["confidence_map"].values()))
+        self.assertIn("failed_regions", result)
 
     @patch("scores.omr.threading.Thread")
     @patch("scores.omr._call_roboflow")
     def test_run_omr_failed_measures(self, mock_roboflow, mock_thread):
-        mock_roboflow.return_value = _detections(conf2=0.4)
+        mock_roboflow.return_value = (_detections(conf2=0.4), 800, 600)
         mock_thread.return_value = MagicMock()
         result = run_omr(_real_jpeg_bytes())
         self.assertEqual(result["failed_measures"], [2])
@@ -96,6 +97,7 @@ class OmrViewTests(TestCase):
             "abc": "X:1\nT:Transcribed Score\nM:4/4\nL:1/4\nK:C\nc c | c c |",
             "failed_measures": [],
             "confidence_map": {1: 0.9, 2: 0.9},
+            "failed_regions": [],
         }
         with patch("scores.views.run_omr", return_value=fake_result):
             response = self._post_file(_real_jpeg_bytes())
@@ -104,6 +106,7 @@ class OmrViewTests(TestCase):
         self.assertIn("abc", body)
         self.assertIn("failed_measures", body)
         self.assertIn("confidence_map", body)
+        self.assertIn("failed_regions", body)
         self.assertTrue(body["abc"].startswith("X:1"))
         self.assertEqual(body["failed_measures"], [])
 

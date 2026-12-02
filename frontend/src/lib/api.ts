@@ -654,10 +654,20 @@ export async function recognizeInstrument(file: File): Promise<ScoreMetadata> {
 }
 
 // HU30 — OMR scan: image/PDF of a score to ABC notation (FEAT-003).
+export interface FailedRegion {
+  measure: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  confidence: number;
+}
+
 export interface OmrResult {
   abc: string | null;
   failed_measures: number[];
   confidence_map: Record<number, number>;
+  failed_regions: FailedRegion[];
 }
 
 /** Distinguishes "service down / request failed" from "no symbols recognized". */
@@ -694,6 +704,7 @@ export async function scanScore(file: File): Promise<OmrResult> {
     abc: payload.abc ?? null,
     failed_measures: Array.isArray(payload.failed_measures) ? payload.failed_measures : [],
     confidence_map: payload.confidence_map ?? {},
+    failed_regions: Array.isArray(payload.failed_regions) ? payload.failed_regions : [],
   };
 }
 

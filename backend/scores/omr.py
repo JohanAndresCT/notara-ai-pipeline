@@ -70,16 +70,55 @@ PITCH_MAP = {
 }
 
 
+def _get_failed_regions(
+    measures: list[list],
+    failed_indices: list[int],
+    image_width: int,
+    image_height: int,
+) -> list[dict]:
+    """Pixel bounding boxes for failed measures, in Roboflow image coordinates."""
+    regions = []
+    for idx in failed_indices:
+        if idx < 1 or idx > len(measures):
+            continue
+        measure = measures[idx - 1]
+        if not measure:
+            continue
+        xs_min = min(p["x"] - p.get("width", 0) / 2 for p in measure)
+        xs_max = max(p["x"] + p.get("width", 0) / 2 for p in measure)
+        ys_min = min(p["y"] - p.get("height", 0) / 2 for p in measure)
+        ys_max = max(p["y"] + p.get("height", 0) / 2 for p in measure)
+        x = max(0, xs_min - 10)
+        y = max(0, ys_min - 10)
+        x2 = xs_max + 10
+        y2 = ys_max + 10
+        if image_width > 0:
+            x2 = min(image_width, x2)
+        if image_height > 0:
+            y2 = min(image_height, y2)
+        regions.append({
+            "measure": idx,
+            "x": int(x),
+            "y": int(y),
+            "width": int(x2 - x),
+            "height": int(y2 - y),
+            "confidence": _measure_confidence(measure),
+        })
+    return regions
+
+
 def run_omr(image_bytes: bytes) -> dict:
-    """Run the full OMR pipeline. Returns {abc, failed_measures, confidence_map}."""
+    """Run the full OMR pipeline. Returns {abc, failed_measures, confidence_map, failed_regions}."""
     processed = preprocess_score_image(image_bytes)
-    detections = _call_roboflow(processed)
-    if detections is None:
+    result_tuple = _call_roboflow(processed)
+    if result_tuple is None:
         raise RuntimeError("roboflow_unavailable")
+    detections, img_w, img_h = result_tuple
 
     measures = _group_into_measures(detections)
     failed_measures = _find_failed_measures(measures)
     abc = _assemble_abc(measures, detections)
+    failed_regions = _get_failed_regions(measures, failed_measures, img_w, img_h)
 
     # Fire-and-forget Active Learning upload for failed measure crops
     if failed_measures:
@@ -95,10 +134,11 @@ def run_omr(image_bytes: bytes) -> dict:
         "confidence_map": {
             i: _measure_confidence(m) for i, m in enumerate(measures, 1)
         },
+        "failed_regions": failed_regions,
     }
 
 
-def _call_roboflow(image_bytes: bytes) -> list | None:
+def _call_roboflow(image_bytes: bytes) -> tuple[list, int, int] | None:
     """POST image to Roboflow hosted inference (direct model endpoint)."""
     if not settings.ROBOFLOW_API_KEY or not settings.ROBOFLOW_MODEL_ID:
         logger.error("Roboflow OMR: missing ROBOFLOW_API_KEY or ROBOFLOW_MODEL_ID")
@@ -122,8 +162,11 @@ def _call_roboflow(image_bytes: bytes) -> list | None:
         ) as resp:
             payload = json.load(resp)
         predictions = payload.get("predictions", [])
+        img_meta = payload.get("image", {})
+        image_width = img_meta.get("width", 0)
+        image_height = img_meta.get("height", 0)
         print("ROBOFLOW PREDICTIONS:", len(predictions), [p.get("class") for p in predictions[:5]])
-        return predictions
+        return predictions, image_width, image_height
     except urllib.error.HTTPError as exc:
         body_text = exc.read().decode("utf-8", errors="replace")
         logger.error("Roboflow OMR error: %s — %s", exc, body_text)
