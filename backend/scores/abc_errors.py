@@ -1,0 +1,2 @@
+class UnsupportedScoreDetections(ValueError):
+    pass

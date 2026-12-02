@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Python
 __pycache__/
 *.py[cod]
@@ -6,14 +5,23 @@ __pycache__/
 *.pyd
 .venv/
 venv/
-.env
+.env*
 db.sqlite3
 media/
+.local-models/
 
 # Node
 node_modules/
 dist/
+build/
+.cache/
 .vite/
+frontend/playwright-report/
+frontend/test-results/
+vite.config.*.timestamp-*
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
 
 # Editor
 .vscode/
@@ -21,26 +29,22 @@ dist/
 
 # OS
 Thumbs.db
-=======
-node_modules/
-dist/
-build/
-.cache/
-.env*
-.vite/
-vite.config.*.timestamp-*
-*.tsbuildinfo
+
+# Logs and temporary files
 *-debug.log*
 logs/
 *.log
 .claude-replay.*
 .tmp-*
-/.figma/design-context/
 
-# Platform-managed agentplat state, not project source. In the
-# client-initiated single-repo workspace layout (make's `Path: "."` spec) the
-# repo root IS the workspace root, so these land inside this repo rather than
-# beside it.
+/.figma/design-context/
 /.plugins/
 /.opencode-skills/
->>>>>>> origin/Arch-Front-end
+
+/whisper-base-clean/
+/whisper-base-temp/
+/whisper-base-manifest.json
+/revision_cr004.txt
+/var/roboflow-debug/
+
+docker/experiments/whisper_tiny/.venv/

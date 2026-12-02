@@ -2,19 +2,85 @@ import json
 import re
 from json import JSONDecodeError
 
-from django.http import JsonResponse
-from django.middleware.csrf import CsrfViewMiddleware
-from django.views.decorators.csrf import csrf_exempt
+from django.conf import settings
+from django.core.exceptions import RequestDataTooBig
+from django.core.files.storage import default_storage
+from django.db.models import Count, Exists, IntegerField, OuterRef, Subquery
+from django.db.models.functions import Coalesce
+from django.http import FileResponse, HttpResponse, JsonResponse
+from django.http.multipartparser import MultiPartParserError
 from django.views.decorators.http import require_http_methods
 
-_csrf_middleware = CsrfViewMiddleware(lambda req: None)
+from voice.errors import error_response
+from voice.transcription import TranscriptionError, transcribe_upload
 
-from django.db import IntegrityError
-from .models import Score, Reaction, Comment
+from .abc_reader import playback_data
+from .image_recognition import (
+    InvalidScoreImage,
+    RoboflowUnavailable,
+    ScoreImageTooLarge,
+    ScoreImageUnrecognized,
+    recognize_score_image,
+)
+from .models import Comment, Like, Reaction, Score
+
+VOICE_COMMENT_MESSAGES = {
+    "AUDIO_TOO_LARGE": "La grabación es demasiado grande (máximo 2 MB).",
+    "AUDIO_INVALID": "El formato, la duración o el contenido del audio no son válidos.",
+    "STT_UNAVAILABLE": "No se pudo transcribir tu comentario. Puedes intentarlo de nuevo o escribirlo.",
+    "STT_DAILY_LIMIT_REACHED": "Alcanzaste el límite diario de transcripciones.",
+    "TRANSCRIPTION_FAILED": "No se pudo transcribir tu comentario. Puedes intentarlo de nuevo o escribirlo.",
+    "TRANSCRIPTION_TOO_LONG": "La transcripción supera los 1.000 caracteres. Graba un comentario más corto.",
+}
 
 ABC_REQUIRED_FIELDS = ("X", "T", "M", "L", "K")
 ABC_NOTE_PATTERN = re.compile(r"(?<![A-Za-z])[A-Ga-gzZ](?:[,']*)(?:\d+|/\d+)?")
 ABC_MUSIC_LINE_PATTERN = re.compile(r"^[A-Ga-gzZ0-9|:\[\](){}<>^_=,'/.\-\s]+$")
+
+
+def _count_subquery(model):
+    """Cuenta los registros de `model` ligados a cada partitura, sin multiplicar filas."""
+    return Coalesce(
+        Subquery(
+            model.objects.filter(score=OuterRef("pk"))
+            .order_by()
+            .values("score")
+            .annotate(total=Count("pk"))
+            .values("total"),
+            output_field=IntegerField(),
+        ),
+        0,
+    )
+
+
+def _scores_with_stats(user):
+    """Partituras con conteos y estado del usuario calculados en la misma consulta."""
+    return Score.objects.select_related("owner").annotate(
+        reaction_total=_count_subquery(Reaction),
+        like_total=_count_subquery(Like),
+        comment_total=_count_subquery(Comment),
+        user_reacted_flag=Exists(Reaction.objects.filter(score=OuterRef("pk"), user=user)),
+        is_liked_flag=Exists(Like.objects.filter(score=OuterRef("pk"), user=user)),
+    )
+
+
+def _score_stats(score, user):
+    if hasattr(score, "reaction_total"):
+        return {
+            "reaction_count": score.reaction_total,
+            "user_reacted": score.user_reacted_flag,
+            "like_count": score.like_total,
+            "is_liked": score.is_liked_flag,
+            "comment_count": score.comment_total,
+        }
+    # Partitura recién creada o sin anotar: se calculan los conteos con consultas sueltas.
+    return {
+        "reaction_count": score.reactions.count(),
+        "user_reacted": score.reactions.filter(user=user).exists() if user else False,
+        "like_count": score.likes.count(),
+        "is_liked": score.likes.filter(user=user).exists() if user else False,
+        "comment_count": score.comments.count(),
+    }
 
 
 def _score_data(score, user=None):
@@ -26,12 +92,10 @@ def _score_data(score, user=None):
         "format": score.score_format,
         "content": score.content,
         "author": score.owner.name,
-        "author_id": score.owner.pk,
+        "author_id": score.owner_id,
         "created_at": score.created_at.isoformat(),
-        "reaction_count": score.reactions.count(),
-        "user_reacted": (
-            score.reactions.filter(user=user).exists() if user else False
-        ),
+        **_score_stats(score, user),
+        "is_owner": user is not None and score.owner_id == user.pk,
     }
 
 
@@ -39,22 +103,30 @@ def _comment_data(comment):
     return {
         "id": comment.pk,
         "body": comment.body,
+        "kind": comment.kind,
+        "audio_url": f"/api/v1/comments/{comment.pk}/audio/" if comment.audio else None,
         "author": comment.author.name,
-        "author_id": comment.author.pk,
+        "author_id": comment.author_id,
         "created_at": comment.created_at.isoformat(),
     }
 
 
+def _json_payload(request):
+    if request.content_type != "application/json":
+        return None, {"message": "Request body must be JSON."}
+    try:
+        payload = json.loads(request.body or "{}")
+    except (JSONDecodeError, UnicodeDecodeError):
+        return None, {"message": "Request body must be valid JSON."}
+    if not isinstance(payload, dict):
+        return None, {"message": "Request body must be a JSON object."}
+    return payload, None
+
+
 def _abc_validation_error(content):
     lines = content.splitlines()
-    missing_fields = [
-        field
-        for field in ABC_REQUIRED_FIELDS
-        if not any(line.startswith(f"{field}:") for line in lines)
-    ]
-    if missing_fields:
+    if any(not any(line.startswith(f"{field}:") for line in lines) for field in ABC_REQUIRED_FIELDS):
         return "ABC score must include X:, T:, M:, L:, and K: fields."
-
     music_lines = [line for line in lines if line and not re.match(r"^[A-Za-z]:", line)]
     if not any(
         ABC_MUSIC_LINE_PATTERN.fullmatch(line) and ABC_NOTE_PATTERN.search(line)
@@ -64,54 +136,76 @@ def _abc_validation_error(content):
     return None
 
 
+def _score_payload_errors(payload):
+    values = {
+        "title": payload.get("title"),
+        "instrument": payload.get("instrument"),
+        "description": payload.get("description"),
+        "content": payload.get("content"),
+    }
+    normalized = {
+        key: value.strip() if key != "content" and isinstance(value, str) else value
+        for key, value in values.items()
+    }
+    errors = {}
+    for field in ("title", "instrument", "description"):
+        if not isinstance(normalized[field], str) or not normalized[field]:
+            errors[field] = [f"{field.replace('_', ' ').capitalize()} is required."]
+    score_format = payload.get("format")
+    if score_format not in Score.Format.values:
+        errors["format"] = ["Choose ABC notation or plain text."]
+    content = normalized["content"]
+    if not isinstance(content, str) or not content.strip():
+        errors["content"] = ["Score content is required."]
+    elif len(content) > 1000:
+        errors["content"] = ["Score content must be 1,000 characters or fewer."]
+    elif score_format == Score.Format.ABC:
+        error = _abc_validation_error(content)
+        if error:
+            errors["content"] = [error]
+    return normalized, score_format, errors
+
+
+@require_http_methods(["GET", "POST"])
 def scores_view(request):
     if not request.user.is_authenticated:
         return JsonResponse({"message": "Authentication is required."}, status=401)
 
     if request.method == "GET":
-        scores = Score.objects.select_related("owner").all()
-        return JsonResponse({"scores": [_score_data(score, request.user) for score in scores]})
+        try:
+            page = int(request.GET.get("page", "1"))
+            if page < 1:
+                raise ValueError
+        except (TypeError, ValueError):
+            return JsonResponse({"message": "Page must be a positive integer."}, status=400)
+        scores = _scores_with_stats(request.user)
+        instrument = request.GET.get("instrument", "").strip()
+        if instrument:
+            scores = scores.filter(instrument__iexact=instrument)
+        if request.GET.get("mine") == "1":
+            scores = scores.filter(owner=request.user)
+        page_size = 10
+        total_count = scores.count()
+        total_pages = max(1, (total_count + page_size - 1) // page_size)
+        start = (page - 1) * page_size
+        page_scores = scores[start : start + page_size]
+        return JsonResponse({
+            "scores": [_score_data(score, request.user) for score in page_scores],
+            "page": page,
+            "page_size": page_size,
+            "total_count": total_count,
+            "total_pages": total_pages,
+            "total_scores": total_count,
+            "has_next": page < total_pages,
+            "has_previous": page > 1,
+        })
 
-    if request.content_type != "application/json":
-        return JsonResponse({"message": "Request body must be JSON."}, status=400)
-    try:
-        payload = json.loads(request.body or "{}")
-    except (JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse({"message": "Request body must be valid JSON."}, status=400)
-    if not isinstance(payload, dict):
-        return JsonResponse({"message": "Request body must be a JSON object."}, status=400)
-
-    errors = {}
-    title = payload.get("title")
-    instrument = payload.get("instrument")
-    description = payload.get("description")
-    score_format = payload.get("format")
-    content = payload.get("content")
-
-    normalized = {
-        "title": title.strip() if isinstance(title, str) else "",
-        "instrument": instrument.strip() if isinstance(instrument, str) else "",
-        "description": description.strip() if isinstance(description, str) else "",
-        "content": content if isinstance(content, str) else "",
-    }
-    for field, value in normalized.items():
-        if field != "content" and not value:
-            errors[field] = [f"{field.replace('_', ' ').capitalize()} is required."]
-
-    if score_format not in Score.Format.values:
-        errors["format"] = ["Choose ABC notation or plain text."]
-    if not normalized["content"].strip():
-        errors["content"] = ["Score content is required."]
-    elif len(normalized["content"]) > 1000:
-        errors["content"] = ["Score content must be 1,000 characters or fewer."]
-    elif score_format == Score.Format.ABC:
-        abc_error = _abc_validation_error(normalized["content"])
-        if abc_error:
-            errors["content"] = [abc_error]
-
+    payload, payload_error = _json_payload(request)
+    if payload_error:
+        return JsonResponse(payload_error, status=400)
+    normalized, score_format, errors = _score_payload_errors(payload)
     if errors:
         return JsonResponse({"errors": errors}, status=400)
-
     score = Score.objects.create(
         owner=request.user,
         title=normalized["title"],
@@ -123,136 +217,160 @@ def scores_view(request):
     return JsonResponse({"score": _score_data(score, request.user)}, status=201)
 
 
-@csrf_exempt
-@require_http_methods(["PATCH", "DELETE"])
+@require_http_methods(["POST"])
+def score_image_recognition_view(request):
+    if not request.user.is_authenticated:
+        return error_response(
+            "AUTHENTICATION_REQUIRED",
+            "Se requiere una sesión autenticada.",
+            401,
+        )
+    try:
+        upload = request.FILES.get("image")
+    except (RequestDataTooBig, MultiPartParserError):
+        return error_response(
+            "SCORE_IMAGE_TOO_LARGE",
+            "La imagen no puede superar los 4 MB.",
+            413,
+        )
+    if upload is None:
+        return error_response(
+            "SCORE_IMAGE_INVALID",
+            "Envía una imagen JPG, PNG o WebP.",
+            400,
+        )
+    try:
+        abc = recognize_score_image(upload)
+    except ScoreImageTooLarge:
+        return error_response(
+            "SCORE_IMAGE_TOO_LARGE",
+            "La imagen no puede superar los 4 MB.",
+            413,
+        )
+    except InvalidScoreImage:
+        return error_response(
+            "SCORE_IMAGE_INVALID",
+            "La imagen no es válida. Usa un archivo JPG, PNG o WebP.",
+            400,
+        )
+    except RoboflowUnavailable:
+        return error_response(
+            "IMAGE_RECOGNITION_UNAVAILABLE",
+            "El reconocimiento de partituras no está disponible. Inténtalo más tarde.",
+            503,
+        )
+    except ScoreImageUnrecognized:
+        return error_response(
+            "IMAGE_NOT_RECOGNIZED",
+            "No se pudo interpretar la partitura de la imagen. Prueba con una foto más clara.",
+            422,
+        )
+
+    if len(abc) > 1000 or _abc_validation_error(abc):
+        return error_response(
+            "IMAGE_NOT_RECOGNIZED",
+            "La imagen no produjo una partitura ABC válida. Prueba con una foto más clara.",
+            422,
+        )
+    return JsonResponse({"abc": abc})
+
+
+@require_http_methods(["GET", "PATCH", "DELETE"])
 def score_detail_view(request, score_id):
     if not request.user.is_authenticated:
         return JsonResponse({"message": "Authentication is required."}, status=401)
-
-    csrf_failure = _csrf_middleware.process_view(request, None, (), {})
-    if csrf_failure is not None:
-        return csrf_failure
-
     try:
-        score = Score.objects.select_related("owner").get(pk=score_id)
-    except Score.DoesNotExist:
-        return JsonResponse({"message": "Score not found."}, status=404)
-
-    if score.owner != request.user:
-        return JsonResponse({"message": "You do not have permission to edit this score."}, status=403)
-
-    if request.method == "DELETE":
-        score.delete()
-        return JsonResponse({}, status=204)
-
-    if request.content_type != "application/json":
-        return JsonResponse({"message": "Request body must be JSON."}, status=400)
-    try:
-        payload = json.loads(request.body or "{}")
-    except (JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse({"message": "Request body must be valid JSON."}, status=400)
-    if not isinstance(payload, dict):
-        return JsonResponse({"message": "Request body must be a JSON object."}, status=400)
-
-    errors = {}
-    if "title" in payload:
-        if not isinstance(payload["title"], str) or payload["title"].strip() == "":
-            errors["title"] = ["Title is required."]
-    if "instrument" in payload:
-        if not isinstance(payload["instrument"], str) or payload["instrument"].strip() == "":
-            errors["instrument"] = ["Instrument is required."]
-
-    if errors:
-        return JsonResponse({"errors": errors}, status=400)
-
-    if "title" in payload:
-        score.title = payload["title"].strip()
-    if "instrument" in payload:
-        score.instrument = payload["instrument"].strip()
-    if "description" in payload:
-        score.description = payload["description"] if isinstance(payload["description"], str) else ""
-
-    score.save()
-    return JsonResponse({"score": _score_data(score, request.user)})
-
-
-@csrf_exempt
-@require_http_methods(["POST"])
-def score_reaction_view(request, score_id):
-    if not request.user.is_authenticated:
-        return JsonResponse({"message": "Authentication is required."}, status=401)
-
-    csrf_failure = _csrf_middleware.process_view(request, None, (), {})
-    if csrf_failure is not None:
-        return csrf_failure
-
-    try:
-        score = Score.objects.select_related("owner").get(pk=score_id)
-    except Score.DoesNotExist:
-        return JsonResponse({"message": "Score not found."}, status=404)
-
-    if score.owner == request.user:
-        return JsonResponse(
-            {"message": "You cannot react to your own score."}, status=403
-        )
-
-    deleted, _ = Reaction.objects.filter(
-        score=score, user=request.user
-    ).delete()
-
-    if deleted:
-        return JsonResponse(
-            {
-                "reacted": False,
-                "reaction_count": score.reactions.count(),
-            },
-            status=200,
-        )
-
-    Reaction.objects.create(score=score, user=request.user)
-    return JsonResponse(
-        {
-            "reacted": True,
-            "reaction_count": score.reactions.count(),
-        },
-        status=201,
-    )
-
-
-@csrf_exempt
-@require_http_methods(["GET", "POST"])
-def score_comments_view(request, score_id):
-    if not request.user.is_authenticated:
-        return JsonResponse({"message": "Authentication is required."}, status=401)
-
-    # CSRF only required on writes
-    if request.method == "POST":
-        csrf_failure = _csrf_middleware.process_view(request, None, (), {})
-        if csrf_failure is not None:
-            return csrf_failure
-
-    try:
-        score = Score.objects.get(pk=score_id)
+        score = _scores_with_stats(request.user).get(pk=score_id)
     except Score.DoesNotExist:
         return JsonResponse({"message": "Score not found."}, status=404)
 
     if request.method == "GET":
-        comments = score.comments.select_related("author").all()
-        return JsonResponse(
-            {"comments": [_comment_data(c) for c in comments]},
-            status=200,
-        )
+        data = _score_data(score, request.user)
+        data["comments"] = [
+            _comment_data(comment)
+            for comment in score.comments.select_related("author").all()
+        ]
+        data["playback"] = playback_data(score.content, score.score_format)  # HU15, ADR-010
+        return JsonResponse({"score": data})
 
-    # POST — create comment
-    if request.content_type != "application/json":
-        return JsonResponse({"message": "Request body must be JSON."}, status=400)
+    if score.owner_id != request.user.pk:
+        return JsonResponse({"message": "You do not have permission to edit this score."}, status=403)
+    if request.method == "DELETE":
+        score.delete()
+        return HttpResponse(status=204)
+
+    payload, payload_error = _json_payload(request)
+    if payload_error:
+        return JsonResponse(payload_error, status=400)
+    errors = {}
+    for field in ("title", "instrument", "description"):
+        if field in payload and (
+            not isinstance(payload[field], str) or not payload[field].strip()
+        ):
+            errors[field] = [f"{field.replace('_', ' ').capitalize()} is required."]
+    if "format" in payload and payload["format"] not in Score.Format.values:
+        errors["format"] = ["Choose ABC notation or plain text."]
+    content = payload.get("content", score.content)
+    score_format = payload.get("format", score.score_format)
+    if "content" in payload:
+        if not isinstance(content, str) or not content.strip():
+            errors["content"] = ["Score content is required."]
+        elif len(content) > 1000:
+            errors["content"] = ["Score content must be 1,000 characters or fewer."]
+        elif score_format == Score.Format.ABC and _abc_validation_error(content):
+            errors["content"] = [_abc_validation_error(content)]
+    elif score_format == Score.Format.ABC and score.score_format != Score.Format.ABC:
+        abc_error = _abc_validation_error(content)
+        if abc_error:
+            errors["content"] = [abc_error]
+    if errors:
+        return JsonResponse({"errors": errors}, status=400)
+
+    for field in ("title", "instrument", "description"):
+        if field in payload:
+            setattr(score, field, payload[field].strip())
+    if "format" in payload:
+        score.score_format = score_format
+    if "content" in payload:
+        score.content = content
+    score.save()
+    return JsonResponse({"score": _score_data(score, request.user)})
+
+
+@require_http_methods(["POST"])
+def score_reaction_view(request, score_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Authentication is required."}, status=401)
     try:
-        payload = json.loads(request.body or "{}")
-    except (JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse({"message": "Request body must be valid JSON."}, status=400)
-    if not isinstance(payload, dict):
-        return JsonResponse({"message": "Request body must be a JSON object."}, status=400)
+        score = Score.objects.get(pk=score_id)
+    except Score.DoesNotExist:
+        return JsonResponse({"message": "Score not found."}, status=404)
+    deleted, _ = Reaction.objects.filter(score=score, user=request.user).delete()
+    if deleted:
+        return JsonResponse({"reacted": False, "reaction_count": score.reactions.count()})
+    Reaction.objects.create(score=score, user=request.user)
+    return JsonResponse(
+        {"reacted": True, "reaction_count": score.reactions.count()},
+        status=201,
+    )
 
+
+@require_http_methods(["GET", "POST"])
+def score_comments_view(request, score_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Authentication is required."}, status=401)
+    try:
+        score = Score.objects.get(pk=score_id)
+    except Score.DoesNotExist:
+        return JsonResponse({"message": "Score not found."}, status=404)
+    if request.method == "GET":
+        comments = score.comments.select_related("author").all()
+        return JsonResponse({"comments": [_comment_data(comment) for comment in comments]})
+    if (request.content_type or "").startswith("multipart/form-data"):
+        return _create_voice_comment(request, score)
+    payload, payload_error = _json_payload(request)
+    if payload_error:
+        return JsonResponse(payload_error, status=400)
     body = payload.get("body", "")
     if not isinstance(body, str) or not body.strip():
         return JsonResponse({"errors": {"body": ["Comment body is required."]}}, status=400)
@@ -261,40 +379,123 @@ def score_comments_view(request, score_id):
             {"errors": {"body": ["Comment must be 500 characters or fewer."]}},
             status=400,
         )
+    comment = Comment.objects.create(score=score, author=request.user, body=body.strip())
+    return JsonResponse({"comment": _comment_data(comment)}, status=201)
 
+
+def _voice_comment_error(code, status):
+    return error_response(code, VOICE_COMMENT_MESSAGES.get(code, VOICE_COMMENT_MESSAGES["STT_UNAVAILABLE"]), status)
+
+
+def _create_voice_comment(request, score):
+    """HU12: transcribe a recorded note and store it with its audio as one comment."""
+    if score.owner_id == request.user.pk:
+        return error_response("OWN_SCORE", "No puedes comentar en tu propia partitura.", 403)
+    try:
+        upload = request.FILES.get("audio")
+    except (RequestDataTooBig, MultiPartParserError):
+        return _voice_comment_error("AUDIO_TOO_LARGE", 413)
+    if upload is None:
+        return _voice_comment_error("AUDIO_INVALID", 400)
+    try:
+        transcript = transcribe_upload(request.user.pk, upload)
+    except TranscriptionError as exc:
+        return _voice_comment_error(exc.code, exc.status)
+    if not transcript:
+        return _voice_comment_error("TRANSCRIPTION_FAILED", 422)
+    if len(transcript) > settings.VOICE_COMMENT_MAX_CHARS:
+        return _voice_comment_error("TRANSCRIPTION_TOO_LONG", 422)
+    upload.seek(0)
     comment = Comment.objects.create(
         score=score,
         author=request.user,
-        body=body.strip(),
+        body=transcript,
+        kind=Comment.Kind.VOICE,
+        audio=upload,
+        audio_mime=(upload.content_type or "").split(";", 1)[0].strip().lower(),
     )
     return JsonResponse({"comment": _comment_data(comment)}, status=201)
 
 
-@csrf_exempt
+@require_http_methods(["GET"])
+def comment_audio_view(request, comment_id):
+    """Serve a voice comment's audio to authenticated users only (DEC-214)."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Authentication is required."}, status=401)
+    try:
+        comment = Comment.objects.get(pk=comment_id)
+    except Comment.DoesNotExist:
+        return JsonResponse({"message": "Comment not found."}, status=404)
+    if not comment.audio:
+        return JsonResponse({"message": "Comment not found."}, status=404)
+    try:
+        stored = default_storage.open(comment.audio.name, "rb")
+    except OSError:
+        return JsonResponse({"message": "Comment not found."}, status=404)
+    response = FileResponse(stored, content_type=comment.audio_mime or "application/octet-stream")
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
 @require_http_methods(["DELETE"])
 def score_comment_detail_view(request, score_id, comment_id):
     if not request.user.is_authenticated:
         return JsonResponse({"message": "Authentication is required."}, status=401)
-
-    csrf_failure = _csrf_middleware.process_view(request, None, (), {})
-    if csrf_failure is not None:
-        return csrf_failure
-
     try:
-        comment = Comment.objects.select_related("author", "score").get(
-            pk=comment_id, score_id=score_id
-        )
+        comment = Comment.objects.get(pk=comment_id, score_id=score_id)
     except Comment.DoesNotExist:
         return JsonResponse({"message": "Comment not found."}, status=404)
-
-    if comment.author != request.user:
-        return JsonResponse(
-            {"message": "You do not have permission to delete this comment."},
-            status=403,
-        )
-
+    if comment.author_id != request.user.pk:
+        return JsonResponse({"message": "You do not have permission to delete this comment."}, status=403)
     comment.delete()
-    return JsonResponse({}, status=204)
+    return HttpResponse(status=204)
 
 
-scores_view = require_http_methods(["GET", "POST"])(scores_view)
+@require_http_methods(["POST"])
+def comment_create_view(request, score_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Authentication is required."}, status=401)
+    try:
+        score = Score.objects.get(pk=score_id)
+    except Score.DoesNotExist:
+        return JsonResponse({"message": "Score not found."}, status=404)
+    payload, payload_error = _json_payload(request)
+    if payload_error:
+        return JsonResponse(payload_error, status=400)
+    body = payload.get("body")
+    if not isinstance(body, str) or not body.strip():
+        return JsonResponse({"errors": {"body": ["Comment is required."]}}, status=400)
+    if len(body) > 500:
+        return JsonResponse({"errors": {"body": ["Comment must be 500 characters or fewer."]}}, status=400)
+    comment = Comment.objects.create(score=score, author=request.user, body=body.strip())
+    return JsonResponse({"comment": _comment_data(comment)}, status=201)
+
+
+@require_http_methods(["DELETE"])
+def comment_delete_view(request, comment_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Authentication is required."}, status=401)
+    try:
+        comment = Comment.objects.get(pk=comment_id)
+    except Comment.DoesNotExist:
+        return JsonResponse({"message": "Comment not found."}, status=404)
+    if comment.author_id != request.user.pk:
+        return JsonResponse({"message": "Only the author can delete this comment."}, status=403)
+    comment.delete()
+    return JsonResponse({"message": "Comment deleted."})
+
+
+@require_http_methods(["PUT", "DELETE"])
+def score_like_view(request, score_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Authentication is required."}, status=401)
+    try:
+        score = Score.objects.get(pk=score_id)
+    except Score.DoesNotExist:
+        return JsonResponse({"message": "Score not found."}, status=404)
+    if request.method == "PUT":
+        Like.objects.get_or_create(score=score, user=request.user)
+    else:
+        Like.objects.filter(score=score, user=request.user).delete()
+    return JsonResponse({"liked": request.method == "PUT", "like_count": score.likes.count()})
