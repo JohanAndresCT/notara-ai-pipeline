@@ -21,6 +21,7 @@ from .instrument_recognition import (
     validate_file,
 )
 from .models import Comment, Like, Reaction, Score
+from .omr import run_omr
 
 VOICE_COMMENT_MESSAGES = {
     "AUDIO_TOO_LARGE": "La grabación es demasiado grande (máximo 2 MB).",
@@ -470,4 +471,33 @@ def recognize_instrument_view(request):
         "time_signature": metadata["time_signature"],
         "clef":           metadata["clef"],
         "tempo":          metadata["tempo"],
+    })
+
+
+@require_http_methods(["POST"])
+def omr_view(request):
+    """HU30: run OMR on a score image and return ABC + failed measures."""
+    if not request.user.is_authenticated:
+        return error_response("AUTHENTICATION_REQUIRED", "Se requiere una sesión autenticada.", 401)
+    try:
+        uploaded = request.FILES.get("file")
+    except (RequestDataTooBig, MultiPartParserError):
+        return error_response("FILE_TOO_LARGE", "El archivo supera el tamaño máximo.", 400)
+    if uploaded is None:
+        return error_response("FILE_MISSING", "Envía un archivo de imagen o PDF.", 400)
+    try:
+        image_bytes, _mime = validate_file(uploaded)
+    except ValueError as exc:
+        code = str(exc)
+        if code == "FILE_TOO_LARGE":
+            return error_response("FILE_TOO_LARGE", "El archivo supera los 10 MB.", 400)
+        return error_response("INVALID_FILE_TYPE", "Tipo de archivo no permitido.", 400)
+    try:
+        result = run_omr(image_bytes)
+    except RuntimeError:
+        return error_response("OMR_SERVICE_UNAVAILABLE", "El reconocimiento no está disponible en este momento.", 503)
+    return JsonResponse({
+        "abc": result["abc"],
+        "failed_measures": result["failed_measures"],
+        "confidence_map": result["confidence_map"],
     })

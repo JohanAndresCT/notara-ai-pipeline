@@ -170,7 +170,7 @@ VOICE_COMMENT_MAX_CHARS = 1000  # DEC-231
 
 # CR-006 / BR-032: Gemini rewrites uninterpretable dictation transcripts (text only).
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
 GEMINI_TIMEOUT_SECONDS = int(os.getenv("GEMINI_TIMEOUT_SECONDS", "8"))
 # HU21 / CR-007: conversational tutor with Gemini Live (ephemeral tokens; key stays on the server).
 TUTOR_LIVE_MODEL = os.getenv("TUTOR_LIVE_MODEL", "gemini-2.5-flash-native-audio-latest").strip()
@@ -179,6 +179,14 @@ TUTOR_SESSION_SECONDS = int(os.getenv("TUTOR_SESSION_SECONDS", "120"))
 TUTOR_DAILY_SESSIONS = int(os.getenv("TUTOR_DAILY_SESSIONS", "5"))
 TUTOR_DAILY_QUESTIONS = int(os.getenv("TUTOR_DAILY_QUESTIONS", "20"))
 DICTATION_AI_ENABLED = os.getenv("DICTATION_AI_ENABLED", "true").strip().lower() in {"1", "true", "yes"} and bool(GEMINI_API_KEY)
+# HU27: Poppler path for PDF→JPEG conversion on Windows
+POPPLER_PATH = os.getenv("POPPLER_PATH", "").strip() or None
+
+# HU30: Roboflow hosted OMR inference (symbol detection) + Active Learning uploads.
+ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY", "").strip()
+ROBOFLOW_MODEL_ID = os.getenv("ROBOFLOW_MODEL_ID", "").strip()
+ROBOFLOW_TIMEOUT_SECONDS = int(os.getenv("ROBOFLOW_TIMEOUT_SECONDS", "15"))
+ROBOFLOW_ACTIVE_LEARNING_URL = os.getenv("ROBOFLOW_ACTIVE_LEARNING_URL", "").strip()
 CSRF_FAILURE_VIEW = "voice.csrf.csrf_failure"
 STORAGES = {
     "default": {

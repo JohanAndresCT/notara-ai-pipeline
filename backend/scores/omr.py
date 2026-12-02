@@ -1,0 +1,221 @@
+"""HU30 — OMR symbol detection pipeline using Roboflow hosted inference.
+
+The assembled ABC is intentionally simple and monophonic: one staff, one
+voice, pitches estimated from the y-position of each notehead. Chords,
+multiple staves, ties, and articulations are not represented. This
+limitation is accepted for the MVP (documented in the spec).
+
+Never log the Roboflow API key.
+"""
+
+import base64
+import json
+import logging
+import threading
+import urllib.error
+import urllib.request
+
+import cv2
+import numpy as np
+from django.conf import settings
+
+from .preprocessing import preprocess_score_image
+
+logger = logging.getLogger(__name__)
+
+LOW_CONF_THRESHOLD = 0.60
+
+# Pitch map: staff line/space index → ABC note name (treble clef, C4 = index 0)
+PITCH_MAP = {
+    0: "C", 1: "D", 2: "E", 3: "F", 4: "G", 5: "A", 6: "B",
+    7: "c", 8: "d", 9: "e", 10: "f", 11: "g", 12: "a", 13: "b",
+}
+DURATION_MAP = {
+    "whole_note": "4", "half_note": "2", "quarter_note": "",
+    "eighth_note": "/2", "sixteenth_note": "/4",
+    "whole_rest": "z4", "half_rest": "z2",
+    "quarter_rest": "z", "eighth_rest": "z/2",
+}
+
+
+def run_omr(image_bytes: bytes) -> dict:
+    """Run the full OMR pipeline. Returns {abc, failed_measures, confidence_map}."""
+    processed = preprocess_score_image(image_bytes)
+    detections = _call_roboflow(processed)
+    if detections is None:
+        raise RuntimeError("roboflow_unavailable")
+
+    measures = _group_into_measures(detections)
+    failed_measures = _find_failed_measures(measures)
+    abc = _assemble_abc(measures, detections)
+
+    # Fire-and-forget Active Learning upload for failed measure crops
+    if failed_measures:
+        threading.Thread(
+            target=_upload_failed_crops,
+            args=(processed, measures, failed_measures),
+            daemon=True,
+        ).start()
+
+    return {
+        "abc": abc,
+        "failed_measures": failed_measures,
+        "confidence_map": {
+            i: _measure_confidence(m) for i, m in enumerate(measures, 1)
+        },
+    }
+
+
+def _call_roboflow(image_bytes: bytes) -> list | None:
+    """POST image to Roboflow hosted inference. Returns predictions or None."""
+    if not settings.ROBOFLOW_MODEL_ID or not settings.ROBOFLOW_API_KEY:
+        return None
+    b64 = base64.b64encode(image_bytes).decode("ascii")
+    url = (
+        f"https://detect.roboflow.com/{settings.ROBOFLOW_MODEL_ID}"
+        f"?api_key={settings.ROBOFLOW_API_KEY}"
+    )
+    req = urllib.request.Request(
+        url,
+        data=b64.encode(),
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(
+            req, timeout=settings.ROBOFLOW_TIMEOUT_SECONDS
+        ) as resp:
+            payload = json.load(resp)
+        return payload.get("predictions", [])
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as exc:
+        logger.error("Roboflow OMR error: %s", exc)
+        return None
+
+
+def _group_into_measures(predictions: list) -> list[list]:
+    """Group predictions into measures using barline x-positions."""
+    if not predictions:
+        return [[]]
+    barlines = sorted(
+        (p for p in predictions if p.get("class") == "barline"),
+        key=lambda p: p["x"],
+    )
+    boundaries = [0] + [b["x"] for b in barlines] + [float("inf")]
+    measures = []
+    for i in range(len(boundaries) - 1):
+        left, right = boundaries[i], boundaries[i + 1]
+        measure = [
+            p for p in predictions
+            if p.get("class") != "barline" and left <= p["x"] < right
+        ]
+        measures.append(sorted(measure, key=lambda p: p["x"]))
+    return measures or [[]]
+
+
+def _measure_confidence(measure: list) -> float:
+    if not measure:
+        return 1.0
+    return min(p.get("confidence", 1.0) for p in measure)
+
+
+def _find_failed_measures(measures: list[list]) -> list[int]:
+    """1-based indices of non-empty measures whose min confidence < 0.60."""
+    return [
+        i + 1 for i, m in enumerate(measures)
+        if m and _measure_confidence(m) < LOW_CONF_THRESHOLD
+    ]
+
+
+def _assemble_abc(measures: list[list], all_predictions: list) -> str | None:
+    """Assemble simple monophonic ABC notation from detected symbols."""
+    time_sigs = [p for p in all_predictions if p.get("class") == "time_signature"]
+    meter = "4/4"
+    if time_sigs:
+        label = str(time_sigs[0].get("class_label") or "")
+        if "/" in label:
+            meter = label
+
+    lines = [
+        "X:1",
+        "T:Transcribed Score",
+        f"M:{meter}",
+        "L:1/4",
+        "K:C",
+    ]
+    notes_per_measure = []
+    for measure in measures:
+        notes = []
+        for p in measure:
+            cls = p.get("class", "")
+            duration = DURATION_MAP.get(cls)
+            if duration is None:
+                continue
+            if cls.endswith("_rest"):
+                notes.append(duration)
+            else:
+                pitch = _estimate_pitch(p)
+                notes.append(f"{pitch}{duration}")
+        notes_per_measure.append(" ".join(notes) if notes else "z")
+
+    if not any(n != "z" for n in notes_per_measure):
+        return None
+
+    lines.append(" | ".join(notes_per_measure) + " |")
+    return "\n".join(lines)
+
+
+def _estimate_pitch(prediction: dict) -> str:
+    """Estimate ABC pitch from the y-position relative to the staff."""
+    y = prediction.get("y", 0)
+    height = prediction.get("height", 10)
+    staff_height = height * 8  # rough estimate
+    line_spacing = staff_height / 8
+    index = int(y / max(line_spacing, 1)) % len(PITCH_MAP)
+    return PITCH_MAP.get(index, "C")
+
+
+def _upload_failed_crops(
+    image_bytes: bytes,
+    measures: list[list],
+    failed_indices: list[int],
+) -> None:
+    """Upload crops of failed measures to Roboflow Active Learning.
+
+    Fire-and-forget: never raises; every failure is logged at warning level.
+    Skipped silently when ROBOFLOW_ACTIVE_LEARNING_URL is empty.
+    """
+    url = getattr(settings, "ROBOFLOW_ACTIVE_LEARNING_URL", "")
+    if not url:
+        return
+    try:
+        arr = np.frombuffer(image_bytes, dtype=np.uint8)
+        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if img is None:
+            return
+        for idx in failed_indices:
+            measure = measures[idx - 1] if 0 < idx <= len(measures) else []
+            if not measure:
+                continue
+            xs = [p["x"] - p.get("width", 0) / 2 for p in measure]
+            xe = [p["x"] + p.get("width", 0) / 2 for p in measure]
+            ys = [p["y"] - p.get("height", 0) / 2 for p in measure]
+            ye = [p["y"] + p.get("height", 0) / 2 for p in measure]
+            x1, x2 = max(0, int(min(xs))), min(img.shape[1], int(max(xe)))
+            y1, y2 = max(0, int(min(ys))), min(img.shape[0], int(max(ye)))
+            crop = img[y1:y2, x1:x2]
+            if crop.size == 0:
+                continue
+            ok, buf = cv2.imencode(".jpg", crop)
+            if not ok:
+                continue
+            b64 = base64.b64encode(buf.tobytes()).decode("ascii")
+            req = urllib.request.Request(
+                url,
+                data=b64.encode(),
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                method="POST",
+            )
+            urllib.request.urlopen(req, timeout=10)
+            logger.info("Active Learning: uploaded crop for measure %d", idx)
+    except Exception as exc:
+        logger.warning("Active Learning upload failed: %s", exc)

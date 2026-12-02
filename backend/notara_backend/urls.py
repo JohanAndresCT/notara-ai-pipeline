@@ -15,6 +15,7 @@ from scores.views import (
     comment_audio_view,
     comment_create_view,
     comment_delete_view,
+    omr_view,
     recognize_instrument_view,
     score_comment_detail_view,
     score_comments_view,
@@ -71,6 +72,7 @@ urlpatterns = [
     path("api/v1/me/password/", change_password_view, name="change-password-v1"),
     path("api/v1/scores/", scores_view, name="scores-v1"),
     path("api/v1/scores/recognize-instrument/", recognize_instrument_view, name="recognize-instrument"),
+    path("api/v1/scores/omr/", omr_view, name="score-omr"),
     path("api/v1/scores/<int:score_id>/", score_detail_view, name="score-detail-v1"),
     path(
         "api/v1/scores/<int:score_id>/reactions/",
