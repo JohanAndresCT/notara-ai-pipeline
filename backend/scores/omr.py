@@ -177,22 +177,75 @@ def _call_roboflow(image_bytes: bytes) -> tuple[list, int, int] | None:
 
 
 def _group_into_measures(predictions: list) -> list[list]:
-    """Group predictions into measures using bar_line x-positions."""
+    """Group predictions into measures.
+
+    Strategy:
+    1. Try barline-based grouping first. If barlines are found, use them.
+    2. Fall back to horizontal-strip grouping: cluster predictions into
+       staff systems by their Y coordinate, then split each system into
+       equal-width columns as a proxy for measures.
+    """
     if not predictions:
         return [[]]
+
     barlines = sorted(
         (p for p in predictions if p.get("class") in BARLINE_CLASSES),
         key=lambda p: p["x"],
     )
-    boundaries = [0] + [b["x"] for b in barlines] + [float("inf")]
+
+    if len(barlines) >= 2:
+        # Enough barlines — use them as boundaries
+        boundaries = [0] + [b["x"] for b in barlines] + [float("inf")]
+        measures = []
+        for i in range(len(boundaries) - 1):
+            left, right = boundaries[i], boundaries[i + 1]
+            measure = [
+                p for p in predictions
+                if p.get("class") not in BARLINE_CLASSES and left <= p["x"] < right
+            ]
+            if measure:
+                measures.append(sorted(measure, key=lambda p: p["x"]))
+        return measures or [[]]
+
+    # Fallback: cluster by Y into staff systems, then split each into columns
+    non_barline = [p for p in predictions if p.get("class") not in BARLINE_CLASSES]
+    if not non_barline:
+        return [[]]
+
+    # Sort by Y and cluster into systems (gap > 40px between consecutive Y centers)
+    sorted_by_y = sorted(non_barline, key=lambda p: p["y"])
+    systems: list[list] = []
+    current_system: list = [sorted_by_y[0]]
+    for p in sorted_by_y[1:]:
+        if p["y"] - current_system[-1]["y"] > 40:
+            systems.append(current_system)
+            current_system = [p]
+        else:
+            current_system.append(p)
+    systems.append(current_system)
+
+    # Split each system into ~4 equal columns (approximate measures)
     measures = []
-    for i in range(len(boundaries) - 1):
-        left, right = boundaries[i], boundaries[i + 1]
-        measure = [
-            p for p in predictions
-            if p.get("class") not in BARLINE_CLASSES and left <= p["x"] < right
-        ]
-        measures.append(sorted(measure, key=lambda p: p["x"]))
+    for system in systems:
+        if not system:
+            continue
+        xs = [p["x"] for p in system]
+        x_min, x_max = min(xs), max(xs)
+        span = x_max - x_min
+        if span < 10:
+            measures.append(sorted(system, key=lambda p: p["x"]))
+            continue
+        # Determine number of columns: 1 column per ~200px span, min 1 max 8
+        n_cols = max(1, min(8, int(span / 200)))
+        col_width = span / n_cols
+        columns: list[list] = [[] for _ in range(n_cols)]
+        for p in system:
+            col_idx = min(n_cols - 1, int((p["x"] - x_min) / col_width))
+            columns[col_idx].append(p)
+        for col in columns:
+            if col:
+                measures.append(sorted(col, key=lambda p: p["x"]))
+
     return measures or [[]]
 
 

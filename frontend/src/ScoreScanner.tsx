@@ -107,7 +107,7 @@ export default function ScoreScanner({ hasContent, onResult, onLoadingChange, di
       onResult(result.abc);
       let text = "El ABC generado es una aproximación. Revísalo antes de publicar.";
       if (result.failed_measures.length > 0) {
-        text += ` ${formatMeasures(result.failed_measures)} no se reconocieron bien. Puedes fotografiarlos de nuevo para mejorar el modelo.`;
+        text += ` ${formatMeasures(result.failed_measures)} tuvieron baja confianza — revisa esas secciones en el ABC generado.`;
       }
       setFeedback({ kind: "success", text });
       setFailedRegions(result.failed_regions);
@@ -169,7 +169,7 @@ export default function ScoreScanner({ hasContent, onResult, onLoadingChange, di
       ) : null}
       {scannedImageUrl && failedRegions.length > 0 && (
         <div className="mt-4">
-          <p className="text-sm font-medium text-red-600 mb-2">Regiones con baja confianza:</p>
+          <p className="text-sm font-medium text-red-600 mb-2">Regiones con baja confianza — revisa el ABC en estas secciones:</p>
           <div className="relative inline-block w-full">
             <img
               ref={imgRef}
