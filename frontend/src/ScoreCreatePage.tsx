@@ -4,6 +4,7 @@ import DictationPanel from "./DictationPanel";
 import InstrumentRecognizer from "./InstrumentRecognizer";
 import ScoreImageImporter from "./ScoreImageImporter";
 import ScoreRecognitionReport from "./ScoreRecognitionReport";
+import ScoreScanner from "./ScoreScanner";
 import {
   convertScoreImage,
   instrumentOptions,
@@ -24,6 +25,7 @@ export default function ScoreCreatePage() {
   const [title, setTitle] = useState("");
   const [instrument, setInstrument] = useState("");
   const [recognizing, setRecognizing] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [aiGenerated, setAiGenerated] = useState(false);
   const [errors, setErrors] = useState(emptyErrors);
   const [formError, setFormError] = useState("");
@@ -48,6 +50,12 @@ export default function ScoreCreatePage() {
   function handleImageLoad(abc: string) {
     insertAbc(abc);
     setAiGenerated(true);
+  }
+
+  // HU22 (OMR path) / HU29: the OMR scan has no report context, so drop any earlier image report.
+  function handleScanResult(abc: string) {
+    handleImageLoad(abc);
+    setImageReport(null);
   }
 
   // BR-025 / DEC-239: empty field → full document; ABC field → append the dictated line.
@@ -147,6 +155,7 @@ export default function ScoreCreatePage() {
                 })
               }
             />
+            <ScoreScanner hasContent={Boolean(content.trim())} onResult={handleScanResult} onLoadingChange={setScanning} disabled={isPublishing} />
           </div>
           <div className={`field content-field ${errors.content ? "has-error" : ""} ${aiGenerated ? "ai-generated" : ""}`}>
             <label htmlFor="score-content">Tu partitura <b>*</b></label>
@@ -157,7 +166,7 @@ export default function ScoreCreatePage() {
           {formError ? <p className="form-error" role="alert">{formError}</p> : null}
           <div className="form-actions">
             <a className="button secondary" href="/">Cancelar</a>
-            <button className="button primary" type="submit" disabled={isPublishing || recognizing}>
+            <button className="button primary" type="submit" disabled={isPublishing || recognizing || scanning}>
               {isPublishing ? "Publicando..." : <>Crear partitura <Icon name="arrowRight" size={16} /></>}
             </button>
             <ScoreRecognitionReport

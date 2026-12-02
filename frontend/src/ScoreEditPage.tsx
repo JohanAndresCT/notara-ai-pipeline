@@ -4,6 +4,7 @@ import DictationPanel from "./DictationPanel";
 import InstrumentRecognizer from "./InstrumentRecognizer";
 import ScoreImageImporter from "./ScoreImageImporter";
 import ScoreRecognitionReport from "./ScoreRecognitionReport";
+import ScoreScanner from "./ScoreScanner";
 import {
   convertScoreImage,
   getScore,
@@ -35,6 +36,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
   const [saving, setSaving] = useState(false);
   const [imageReport, setImageReport] = useState<ScoreRecognitionReportContext | null>(null);
   const [recognizing, setRecognizing] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [aiGenerated, setAiGenerated] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
@@ -69,6 +71,12 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
   function handleImageLoad(abc: string) {
     insertAbc(abc);
     setAiGenerated(true);
+  }
+
+  // HU22 (OMR path) / HU29: the OMR scan has no report context, so drop any earlier image report.
+  function handleScanResult(abc: string) {
+    handleImageLoad(abc);
+    setImageReport(null);
   }
 
   function handleDictation(result: DictationResult) {
@@ -162,6 +170,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
                 })
               }
             />
+            <ScoreScanner hasContent={Boolean(values.content.trim())} onResult={handleScanResult} onLoadingChange={setScanning} disabled={saving} />
           </div>
           <div className={`field content-field ${errors.content ? "has-error" : ""} ${aiGenerated ? "ai-generated" : ""}`}>
             <label htmlFor="edit-content">Tu partitura <b>*</b></label>
@@ -172,7 +181,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
           {error ? <p className="form-error" role="alert">{error}</p> : null}
           <div className="form-actions">
             <a className="button secondary" href={`/scores/${scoreId}`}>Cancelar</a>
-            <button className="button primary" type="submit" disabled={saving || recognizing}>
+            <button className="button primary" type="submit" disabled={saving || recognizing || scanning}>
               {saving ? "Guardando..." : <>Guardar cambios <Icon name="arrowRight" size={16} /></>}
             </button>
             <ScoreRecognitionReport
