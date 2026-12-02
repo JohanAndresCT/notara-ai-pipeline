@@ -32,6 +32,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     GUNICORN_THREADS=4
 RUN apt-get update \
     && apt-get install -y --no-install-recommends nginx gettext-base gosu \
+       libgl1 libglib2.0-0 poppler-utils \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system app \
     && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app
