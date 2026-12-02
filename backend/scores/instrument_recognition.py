@@ -204,7 +204,7 @@ def call_gemini_vision(image_bytes: bytes) -> dict:
         ]}],
         "generationConfig": {
             "temperature": 0,
-            "maxOutputTokens": 512,
+            "maxOutputTokens": 1024,
             "responseMimeType": "application/json",
             "thinkingConfig": {"thinkingBudget": 0},
             "responseSchema": {
