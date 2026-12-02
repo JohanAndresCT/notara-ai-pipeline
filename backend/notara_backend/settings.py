@@ -131,10 +131,30 @@ STT_CPU_THREADS = int(os.getenv("STT_CPU_THREADS", "2"))
 STT_MAX_CONCURRENT = int(os.getenv("STT_MAX_CONCURRENT", "1"))
 AUDIO_MAX_BYTES = int(os.getenv("AUDIO_MAX_BYTES", str(2 * 1024 * 1024)))
 AUDIO_MAX_SECONDS = int(os.getenv("AUDIO_MAX_SECONDS", "30"))
+SCORE_IMAGE_MAX_BYTES = int(os.getenv("SCORE_IMAGE_MAX_BYTES", str(4 * 1024 * 1024)))
+SCORE_IMAGE_MAX_PIXELS = int(os.getenv("SCORE_IMAGE_MAX_PIXELS", "40000000"))
+ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY", "").strip()
+ROBOFLOW_NOTES_MODEL_ID = os.getenv(
+    "ROBOFLOW_NOTES_MODEL_ID",
+    "sheet-music-player/13",
+).strip()
+ROBOFLOW_STAVES_MODEL_ID = os.getenv(
+    "ROBOFLOW_STAVES_MODEL_ID",
+    "sheet-music-9gkme/3",
+).strip()
+ROBOFLOW_DEBUG_JSON_DIR = _project_path(
+    os.getenv("ROBOFLOW_DEBUG_JSON_DIR", "").strip()
+)
+SCORE_RECOGNITION_REPORTS_DIR = _project_path(
+    os.getenv("SCORE_RECOGNITION_REPORTS_DIR", "").strip(),
+    BASE_DIR.parent / "var" / "score-recognition-reports",
+)
 if STT_DAILY_LIMIT < 1:
     raise ValueError("STT_DAILY_LIMIT must be a positive integer.")
 if AUDIO_MAX_BYTES < 1 or AUDIO_MAX_SECONDS < 1:
     raise ValueError("STT audio limits must be positive integers.")
+if SCORE_IMAGE_MAX_BYTES < 1 or SCORE_IMAGE_MAX_PIXELS < 1:
+    raise ValueError("Score image limits must be positive integers.")
 if STT_CPU_THREADS < 1:
     raise ValueError("STT_CPU_THREADS must be a positive integer.")
 if STT_MODEL_ID != "Systran/faster-whisper-base" or STT_MODEL_SIZE != "base":
@@ -179,6 +199,15 @@ TUTOR_SESSION_SECONDS = int(os.getenv("TUTOR_SESSION_SECONDS", "120"))
 TUTOR_DAILY_SESSIONS = int(os.getenv("TUTOR_DAILY_SESSIONS", "5"))
 TUTOR_DAILY_QUESTIONS = int(os.getenv("TUTOR_DAILY_QUESTIONS", "20"))
 DICTATION_AI_ENABLED = os.getenv("DICTATION_AI_ENABLED", "true").strip().lower() in {"1", "true", "yes"} and bool(GEMINI_API_KEY)
+# HU27: Poppler path for PDF→JPEG conversion on Windows
+POPPLER_PATH = os.getenv("POPPLER_PATH", "").strip() or None
+
+# HU30: Roboflow hosted OMR inference (symbol detection) + Active Learning uploads.
+ROBOFLOW_MODEL_ID = os.getenv("ROBOFLOW_MODEL_ID", "").strip()
+ROBOFLOW_WORKSPACE = os.getenv("ROBOFLOW_WORKSPACE", "").strip()
+ROBOFLOW_WORKFLOW_ID = os.getenv("ROBOFLOW_WORKFLOW_ID", "").strip()
+ROBOFLOW_TIMEOUT_SECONDS = int(os.getenv("ROBOFLOW_TIMEOUT_SECONDS", "30"))
+ROBOFLOW_ACTIVE_LEARNING_URL = os.getenv("ROBOFLOW_ACTIVE_LEARNING_URL", "").strip()
 CSRF_FAILURE_VIEW = "voice.csrf.csrf_failure"
 STORAGES = {
     "default": {
@@ -234,4 +263,21 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication"
     ],
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "roboflow_console": {
+            "class": "logging.StreamHandler",
+        },
+    },
+    "loggers": {
+        "scores.image_recognition": {
+            "handlers": ["roboflow_console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
 }

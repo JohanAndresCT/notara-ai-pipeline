@@ -1,7 +1,7 @@
 {
   "backlog_metadata": {
     "project": "Notara",
-    "version": "5.6",
+    "version": "5.9",
     "stage": "P02",
     "status": "READY_WITH_ASSUMPTIONS",
     "source": "ai-pipeline/outputs/01_discovery/PRODUCT_VISION.md (v2.4)",
@@ -47,7 +47,7 @@
       }
     ],
     "notes": "Canonical active items are US-001-US-021; US-001-US-019 and their existing criteria are preserved, with CR-006 adding AC-078-AC-082 to US-011. MVP 1 items US-001-US-010 are preserved; US-010 is amended by DEC-211 (AC-028 superseded by AC-029). CR-003 amends DEC-201/DEC-214 for local STT and updated notice. HU11 authorization resolves BR-013/025 and approves quality/performance/resource targets and a configurable 30/day STT quota (DEC-219); empirical acceptance and Railway evidence remain pending. Planning fields stay null; team MoSCoW and Story Points remain source data. CR-004 supersedes the CR-003 Tiny model selection with Systran/faster-whisper-base for HU11/HU12. Project lead reported team approval of CR-005/006/007 in the request received 2026-11-11; formal approval record/date remains pending documentation and is tracked above. No priority, estimate, acceptance, or release approval is inferred.",
-    "merge_note": "v5.3: merge reconciliation with pipeline/mvp2-p00-context; DEC-230-DEC-238 applied (AC-029, AC-049, AC-063 reworded; AC-077, FR-046, BR-030, BR-031 added). v5.5 reconciled P00/P01 metadata and recorded CR-005/006/007 separately. v5.6 incorporates the reported scope approvals and adds canonical stories/criteria while keeping planning fields unassigned."
+    "merge_note": "v5.3: merge reconciliation with pipeline/mvp2-p00-context; DEC-230-DEC-238 applied (AC-029, AC-049, AC-063 reworded; AC-077, FR-046, BR-030, BR-031 added). v5.5 reconciled P00/P01 metadata and recorded CR-005/006/007 separately. v5.6 incorporates the reported scope approvals and adds canonical stories/criteria while keeping planning fields unassigned. v5.7 adds US-027/HU27 (instrument recognition from score image or PDF) with AC-097-AC-102, BR-034, BR-035, EDGE-037-039, DEP-011, Q-031-Q-032."
   },
   "epics": [
     {
@@ -1967,6 +1967,257 @@
         "change_request_ids": [
           "CR-007"
         ]
+      }
+    },
+    {
+      "id": "US-029",
+      "title": "Pre-process score image for OMR",
+      "epic_id": "EPIC-002",
+      "requirement_ids": ["FR-059"],
+      "user_story": {
+        "as_a": "music student or music teacher",
+        "i_want": "the system to automatically correct and clean my score photo before recognition",
+        "so_that": "skewed, noisy, or low-contrast images are fixed and symbol detection accuracy is maximised"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {"id": "AC-109", "given": "a colour or grayscale score image", "when": "pre-processing runs", "then": "the output is a binarized black-and-white JPEG", "source": "HU29"},
+        {"id": "AC-110", "given": "an image rotated up to 15 degrees", "when": "pre-processing runs", "then": "the output image is upright", "source": "HU29"},
+        {"id": "AC-111", "given": "an image with thin staff lines and speckle noise", "when": "denoising runs", "then": "staff lines remain intact", "source": "HU29"},
+        {"id": "AC-112", "given": "any valid input", "when": "pre-processing completes", "then": "the output is valid JPEG bytes", "source": "HU29"},
+        {"id": "AC-113", "given": "a corrupt or edge-case image", "when": "a transform fails", "then": "original bytes returned and error logged", "source": "HU29"}
+      ],
+      "business_rule_ids": ["BR-034"],
+      "edge_case_ids": ["EDGE-037", "EDGE-038"],
+      "dependency_ids": ["DEP-004", "DEP-010"],
+      "open_question_ids": [],
+      "priority": null, "story_points": null, "release": null, "sprint": null,
+      "assigned_developers": [], "status": "DEFINED",
+      "traceability": {"hu_ids": ["HU29"], "decision_ids": [], "team_backlog": {}, "change_request_ids": []}
+    },
+    {
+      "id": "US-030",
+      "title": "OMR symbol detection with Roboflow and failed measure feedback",
+      "epic_id": "EPIC-002",
+      "requirement_ids": ["FR-060", "FR-061", "FR-062"],
+      "user_story": {
+        "as_a": "music student or music teacher",
+        "i_want": "to upload a score photo and have the system detect musical symbols, generate ABC notation, and tell me which measures it failed on",
+        "so_that": "I can get a starting ABC draft from a photo and know exactly which parts to re-photograph to improve the model"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {"id": "AC-114", "given": "an authenticated user uploads a pre-processed score image", "when": "the OMR endpoint runs", "then": "detected symbols are assembled into ABC notation and returned", "source": "HU30"},
+        {"id": "AC-115", "given": "the OMR returns valid ABC", "when": "the frontend receives it", "then": "ABC is placed in the textarea and format is switched to ABC; user can edit before publishing", "source": "HU30"},
+        {"id": "AC-116", "given": "one or more measures have confidence < 0.60", "when": "the OMR completes", "then": "failed measure numbers are returned and shown to the user", "source": "HU30"},
+        {"id": "AC-117", "given": "failed measures are identified", "when": "the OMR completes", "then": "image crops of failed measures are sent to Roboflow Active Learning asynchronously", "source": "HU30"},
+        {"id": "AC-118", "given": "ABC is generated from an image", "when": "it appears in the content field", "then": "a disclaimer 'El ABC generado es una aproximación. Revísalo antes de publicar.' is shown", "source": "HU30"},
+        {"id": "AC-119", "given": "Roboflow is unavailable", "when": "the OMR call fails", "then": "503 returned and content field left unchanged", "source": "HU30"},
+        {"id": "AC-120", "given": "an unauthenticated request", "when": "the endpoint is called", "then": "401 returned without running inference", "source": "HU30"}
+      ],
+      "business_rule_ids": ["BR-034", "BR-035"],
+      "edge_case_ids": ["EDGE-037", "EDGE-038", "EDGE-039"],
+      "dependency_ids": ["DEP-004", "DEP-010", "DEP-011", "DEP-013"],
+      "open_question_ids": ["Q-035"],
+      "priority": null, "story_points": null, "release": null, "sprint": null,
+      "assigned_developers": [], "status": "DEFINED",
+      "traceability": {"hu_ids": ["HU30"], "decision_ids": [], "team_backlog": {}, "change_request_ids": []}
+    },
+    {
+      "id": "US-028",
+      "title": "Extract score metadata from a score image or PDF",
+      "epic_id": "EPIC-002",
+      "requirement_ids": [
+        "FR-056",
+        "FR-057",
+        "FR-058"
+      ],
+      "user_story": {
+        "as_a": "music student or music teacher",
+        "i_want": "to upload a photo or PDF of a printed score and have the system automatically pre-fill the title, composer, time signature, clef, and tempo fields",
+        "so_that": "I do not have to transcribe header information manually when creating or editing a score"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {
+          "id": "AC-103",
+          "given": "an authenticated user uploads a valid image (JPG, PNG, WEBP) or PDF on the score create or edit page",
+          "when": "the analysis completes successfully",
+          "then": "any of title, composer, time signature (e.g. 4/4), clef (e.g. Sol, Fa, Do), and tempo (e.g. Allegro, ♩=120) that Gemini Vision can read from the score are pre-filled in their respective fields; the user can accept, edit, or clear each value before publishing",
+          "source": "HU28 AC-103"
+        },
+        {
+          "id": "AC-104",
+          "given": "one or more metadata fields cannot be determined from the image with confidence",
+          "when": "the analysis completes",
+          "then": "only the fields that were identified are pre-filled; unrecognised fields remain at their current value and no error is shown for them",
+          "source": "HU28 AC-104"
+        },
+        {
+          "id": "AC-105",
+          "given": "the same file upload that triggers HU27 instrument recognition is used",
+          "when": "the analysis runs",
+          "then": "a single Gemini Vision call returns both instrument (HU27) and metadata (HU28) in one request; no second network call is made for the same file",
+          "source": "HU28 AC-105"
+        },
+        {
+          "id": "AC-106",
+          "given": "the AI service is unavailable, misconfigured, or exceeds the configured timeout",
+          "when": "the analysis fails",
+          "then": "the message 'El análisis no está disponible en este momento. Completa los campos manualmente' is shown, no server error reaches the user, and all fields are left unchanged",
+          "source": "HU28 AC-106"
+        },
+        {
+          "id": "AC-107",
+          "given": "metadata is extracted and pre-filled",
+          "when": "the user publishes the score",
+          "then": "all existing publication validation rules (US-004 AC-009..AC-012) apply to the pre-filled values exactly as they would to manually entered values",
+          "source": "HU28 AC-107"
+        },
+        {
+          "id": "AC-108",
+          "given": "the metadata extraction feature is used",
+          "when": "the file is sent for analysis",
+          "then": "notice M-12 (already shown by HU27) covers this call; no additional notice is required; only file content is sent to the provider and the file is not stored by Notara",
+          "source": "HU28 AC-108"
+        }
+      ],
+      "business_rule_ids": [
+        "BR-034",
+        "BR-035",
+        "BR-036"
+      ],
+      "edge_case_ids": [
+        "EDGE-037",
+        "EDGE-038",
+        "EDGE-040",
+        "EDGE-041"
+      ],
+      "dependency_ids": [
+        "DEP-004",
+        "DEP-010",
+        "DEP-011",
+        "DEP-012"
+      ],
+      "open_question_ids": [
+        "Q-033",
+        "Q-034"
+      ],
+      "priority": null,
+      "story_points": null,
+      "release": null,
+      "sprint": null,
+      "assigned_developers": [],
+      "status": "DEFINED",
+      "traceability": {
+        "p01_elements": [
+          "NEED-016",
+          "JTBD-014"
+        ],
+        "hu_ids": [
+          "HU28"
+        ],
+        "backlog_ac_ids": [],
+        "decision_ids": [],
+        "team_backlog": {},
+        "change_request_ids": []
+      }
+    },
+    {
+      "id": "US-027",
+      "title": "Recognize instrument from a score image or PDF",
+      "epic_id": "EPIC-002",
+      "requirement_ids": [
+        "FR-053",
+        "FR-054",
+        "FR-055"
+      ],
+      "user_story": {
+        "as_a": "music student or music teacher",
+        "i_want": "to upload a photo or PDF of a printed score and have the system identify the instrument it is written for",
+        "so_that": "I can tag and filter the score correctly without having to identify it manually"
+      },
+      "scope": "MVP_SUPPORTING",
+      "acceptance_criteria": [
+        {
+          "id": "AC-097",
+          "given": "an authenticated user is on the score create or edit page",
+          "when": "they upload a valid image (JPG, PNG, WEBP) or PDF file of a printed score",
+          "then": "the system analyses the file, identifies the instrument, and pre-fills the instrument field with the recognised value; the user can accept or change it before publishing",
+          "source": "HU27 AC-097"
+        },
+        {
+          "id": "AC-098",
+          "given": "the uploaded file is an image or PDF and the instrument cannot be determined with confidence",
+          "when": "the analysis completes",
+          "then": "the instrument field is left at its current value, the message \"No se pudo identificar el instrumento. Por favor selecciónalo manualmente\" is shown, and no field is modified",
+          "source": "HU27 AC-098"
+        },
+        {
+          "id": "AC-099",
+          "given": "the uploaded file is not an image (JPG, PNG, WEBP) or PDF, is empty, or exceeds 10 MB",
+          "when": "the user attempts to upload it",
+          "then": "it is rejected before analysis with a clear message indicating the allowed types and size limit, and the current content is not modified",
+          "source": "HU27 AC-099"
+        },
+        {
+          "id": "AC-100",
+          "given": "analysis is in progress",
+          "when": "the page is in this state",
+          "then": "a loading indicator is shown and the publish action is disabled until analysis completes or fails",
+          "source": "HU27 AC-100"
+        },
+        {
+          "id": "AC-101",
+          "given": "the AI service is unavailable, misconfigured, or exceeds 10 seconds",
+          "when": "the analysis times out or returns an error",
+          "then": "the message \"El análisis no está disponible en este momento. Selecciona el instrumento manualmente\" is shown, no server error reaches the user, and the instrument field is left unchanged",
+          "source": "HU27 AC-101"
+        },
+        {
+          "id": "AC-102",
+          "given": "the instrument recognition feature is used",
+          "when": "the file is sent for analysis",
+          "then": "only the file content is sent to the provider (never stored by Notara after analysis) and a notice M-12 states that the image or PDF may be processed by an AI provider",
+          "source": "HU27 AC-102; consistent with AC-081 (CR-006 privacy pattern)"
+        }
+      ],
+      "business_rule_ids": [
+        "BR-034",
+        "BR-035"
+      ],
+      "edge_case_ids": [
+        "EDGE-037",
+        "EDGE-038",
+        "EDGE-039"
+      ],
+      "dependency_ids": [
+        "DEP-004",
+        "DEP-010",
+        "DEP-011"
+      ],
+      "open_question_ids": [
+        "Q-031",
+        "Q-032"
+      ],
+      "priority": null,
+      "story_points": null,
+      "release": null,
+      "sprint": null,
+      "assigned_developers": [],
+      "status": "DEFINED",
+      "traceability": {
+        "p01_elements": [
+          "NEED-016",
+          "JTBD-014"
+        ],
+        "hu_ids": [
+          "HU27"
+        ],
+        "backlog_ac_ids": [],
+        "decision_ids": [],
+        "team_backlog": {},
+        "change_request_ids": []
       }
     }
   ]

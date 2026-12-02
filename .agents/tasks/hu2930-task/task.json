@@ -1,0 +1,7 @@
+{
+  "task_id": "task-hu2930-omr",
+  "task_description": "Implement US-029 (score image pre-processing with OpenCV) and US-030 (Roboflow OMR pipeline, failed-measure feedback, Active Learning, frontend scan button) in the Notara Django REST backend and React/Vite frontend.",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

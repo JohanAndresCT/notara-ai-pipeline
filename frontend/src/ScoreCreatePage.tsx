@@ -1,7 +1,17 @@
 import { useRef, useState, type FormEvent } from "react";
 import AbcFileLoader from "./AbcFileLoader";
 import DictationPanel from "./DictationPanel";
-import { instrumentOptions, publishScore, type DictationResult, type PublishedScore } from "./lib/api";
+import InstrumentRecognizer from "./InstrumentRecognizer";
+import ScoreImageImporter from "./ScoreImageImporter";
+import ScoreRecognitionReport from "./ScoreRecognitionReport";
+import {
+  convertScoreImage,
+  instrumentOptions,
+  publishScore,
+  type DictationResult,
+  type PublishedScore,
+  type ScoreRecognitionReportContext,
+} from "./lib/api";
 import { dictationBlockReason, mergeDictation } from "./lib/dictationMerge";
 import Icon from "./Icon";
 
@@ -12,14 +22,19 @@ export default function ScoreCreatePage() {
   const [format, setFormat] = useState<PublishedScore["format"]>("TEXT");
   const [content, setContent] = useState("");
   const [title, setTitle] = useState("");
+  const [instrument, setInstrument] = useState("");
+  const [recognizing, setRecognizing] = useState(false);
+  const [aiGenerated, setAiGenerated] = useState(false);
   const [errors, setErrors] = useState(emptyErrors);
   const [formError, setFormError] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
+  const [imageReport, setImageReport] = useState<ScoreRecognitionReportContext | null>(null);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
   function insertAbc(text: string) {
     setContent(text);
     setFormat("ABC");
+    setAiGenerated(false);
     setErrors((current) => {
       if (!current.content) return current;
       const next = { ...current };
@@ -27,6 +42,12 @@ export default function ScoreCreatePage() {
       return next;
     });
     window.setTimeout(() => contentRef.current?.focus(), 0);
+  }
+
+  // AC-118: only image-recognized content marks the field as AI-generated; typing clears the mark.
+  function handleImageLoad(abc: string) {
+    insertAbc(abc);
+    setAiGenerated(true);
   }
 
   // BR-025 / DEC-239: empty field → full document; ABC field → append the dictated line.
@@ -45,7 +66,7 @@ export default function ScoreCreatePage() {
     const data = new FormData(event.currentTarget);
     const values = {
       title: String(data.get("title") ?? "").trim(),
-      instrument: String(data.get("instrument") ?? "").trim(),
+      instrument: instrument.trim(),
       description: String(data.get("description") ?? "").trim(),
       format,
       content: String(data.get("content") ?? ""),
@@ -89,8 +110,19 @@ export default function ScoreCreatePage() {
           <p className="form-lead">Añade algunos datos para que otros músicos la encuentren.</p>
           <div className="form-row">
             <div className={`field ${errors.title ? "has-error" : ""}`}><label htmlFor="score-title">Título <b>*</b></label><div className="input-wrap"><input id="score-title" name="title" placeholder="p. ej., Mañana en Sol" required value={title} onChange={(event) => setTitle(event.target.value)} aria-invalid={Boolean(errors.title)} /></div>{errors.title?.length ? <FieldError text={errors.title[0]} /> : null}</div>
-            <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="score-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="score-instrument" name="instrument" defaultValue="" required aria-invalid={Boolean(errors.instrument)}><option value="" disabled>Selecciona un instrumento</option>{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <FieldError text={errors.instrument[0]} /> : null}</div>
+            <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="score-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="score-instrument" name="instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} required aria-invalid={Boolean(errors.instrument)}><option value="" disabled>Selecciona un instrumento</option>{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <FieldError text={errors.instrument[0]} /> : null}</div>
           </div>
+          <InstrumentRecognizer
+            onInstrument={(detected) => setInstrument(detected)}
+            onMetadataChange={(meta) => {
+              if (meta.instrument !== null) setInstrument(meta.instrument);
+              // Apply title only when the field is currently empty (AC-103, do not overwrite user input).
+              if (meta.title !== null && !title.trim()) setTitle(meta.title);
+              // composer, time_signature, clef, tempo: no form fields — skipped (Q-033/Q-034).
+            }}
+            onLoadingChange={setRecognizing}
+            disabled={isPublishing}
+          />
           <div className={`field ${errors.description ? "has-error" : ""}`}><label htmlFor="score-description">Descripción <b>*</b></label><div className="input-wrap"><input id="score-description" name="description" placeholder="¿Qué inspiró esta partitura?" required aria-invalid={Boolean(errors.description)} /></div>{errors.description?.length ? <FieldError text={errors.description[0]} /> : null}</div>
           <div className="format-picker">
             <label>Formato de partitura <b>*</b></label>
@@ -102,15 +134,39 @@ export default function ScoreCreatePage() {
           <div className="input-tools" aria-label="Otras formas de crear la partitura" role="group">
             <DictationPanel title={title} disabledReason={dictationBlockReason(content, format)} onResult={handleDictation} />
             <AbcFileLoader hasContent={Boolean(content.trim())} onLoad={insertAbc} />
+            <ScoreImageImporter
+              hasContent={Boolean(content.trim())}
+              onConvert={convertScoreImage}
+              onLoad={handleImageLoad}
+              onRecognition={(image, result) =>
+                setImageReport({
+                  image,
+                  requestId: result.requestId,
+                  modelOutput: result.modelOutput,
+                  recognizedAbc: result.abc,
+                })
+              }
+            />
           </div>
-          <div className={`field content-field ${errors.content ? "has-error" : ""}`}>
+          <div className={`field content-field ${errors.content ? "has-error" : ""} ${aiGenerated ? "ai-generated" : ""}`}>
             <label htmlFor="score-content">Tu partitura <b>*</b></label>
-            <textarea ref={contentRef} id="score-content" name="content" maxLength={MAX_CONTENT} required rows={8} value={content} onChange={(event) => setContent(event.target.value)} placeholder={format === "ABC" ? "X:1\nT:Mañana en Sol\nM:4/4\nL:1/8\nK:G\nGABc d2 B2" : "Escribe aquí tu idea musical..."} aria-invalid={Boolean(errors.content)} aria-describedby={errors.content?.length ? "score-content-error" : undefined} />
+            <textarea ref={contentRef} id="score-content" name="content" maxLength={MAX_CONTENT} required rows={8} value={content} onChange={(event) => { setContent(event.target.value); setAiGenerated(false); }} placeholder={format === "ABC" ? "X:1\nT:Mañana en Sol\nM:4/4\nL:1/8\nK:G\nGABc d2 B2" : "Escribe aquí tu idea musical..."} aria-invalid={Boolean(errors.content)} aria-describedby={errors.content?.length ? "score-content-error" : undefined} data-ai-generated={aiGenerated || undefined} />
             <div className="field-help"><span>Mantenla clara y fácil de leer.</span><strong>{content.length} / 1.000 · Máximo 1.000 caracteres</strong></div>
             {errors.content?.length ? <FieldError id="score-content-error" text={errors.content[0]} /> : null}
           </div>
           {formError ? <p className="form-error" role="alert">{formError}</p> : null}
-          <div className="form-actions"><a className="button secondary" href="/">Cancelar</a><button className="button primary" type="submit" disabled={isPublishing}>{isPublishing ? "Publicando..." : <>Crear partitura <Icon name="arrowRight" size={16} /></>}</button></div>
+          <div className="form-actions">
+            <a className="button secondary" href="/">Cancelar</a>
+            <button className="button primary" type="submit" disabled={isPublishing || recognizing}>
+              {isPublishing ? "Publicando..." : <>Crear partitura <Icon name="arrowRight" size={16} /></>}
+            </button>
+            <ScoreRecognitionReport
+              report={imageReport}
+              correctedContent={content}
+              correctedFormat={format}
+              onSubmitted={() => setImageReport(null)}
+            />
+          </div>
         </section>
         <aside className="editor-aside">
           <section className="tip-card"><span aria-hidden="true"><Icon name="sparkles" size={20} /></span><div><strong>Una pequeña idea puede llegar lejos.</strong><p>Comparte una melodía, un ejercicio o un boceto. Tu partitura puede inspirar a alguien.</p></div></section>

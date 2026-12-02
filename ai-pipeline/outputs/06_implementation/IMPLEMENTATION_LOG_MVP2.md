@@ -420,3 +420,11 @@ Backend: 134 tests, 133 passed, 1 skipped (21 new). `tsc --noEmit` and `vite bui
 - Particles take the instrument colour; a cappella synth removed; tutor "Reiniciar conversación"; Trompeta/Saxofón in instrument lists; cards use `overflow: clip`.
 
 - 2026-11-10: "Voz cantada" and the "Voz" instrument option removed at the requester's request (CR-005 §12). Backend suite 165 tests OK (1 skipped).
+
+## 27. US-023 requester-clarified image-recognition report flow (2026-12-01)
+
+- Added **Reportar un problema** to create/edit forms only after successful image recognition; explicit submission stores the image, sanitized model JSON, generated ABC, current score content/format, and optional comment locally for manual review.
+- Backend report endpoint requires authentication and CSRF, validates inputs, writes a versioned package atomically, and marks it `pending_manual_review` / `training_eligible: false`; no inference or training upload occurs during report submission.
+- Evidence: focused backend tests 27/27; frontend typecheck/build PASS; 2 targeted Playwright tests PASS, including responsive widths and keyboard focus; full backend suite 201 tests with 2 skipped ran before the final additional boundary test.
+- Records: `US-023_RECOGNITION_REPORTS_IMPLEMENTATION.md` and `US-023_RECOGNITION_REPORTS_VALIDATION.md` (`PASS_WITH_WARNINGS`, execution `PARTIAL`).
+- Scope boundary: US-023 remains outside the P02–P05 baseline; canonical reconciliation, production storage persistence/access controls, and retention remain pending. No live Roboflow call was made.

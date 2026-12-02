@@ -45,5 +45,8 @@ logs/
 /whisper-base-temp/
 /whisper-base-manifest.json
 /revision_cr004.txt
+/var/roboflow-debug/
+/var/score-recognition-reports/*
+!/var/score-recognition-reports/.gitkeep
 
 docker/experiments/whisper_tiny/.venv/

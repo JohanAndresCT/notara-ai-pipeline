@@ -22,9 +22,15 @@ Flujos disponibles según las pantallas actuales de `frontend/src`. La interfaz 
 ## 4. Publicar una partitura (`/scores/new`)
 
 1. Indica **título**, **instrumento** y **descripción**.
+   - Opcional (HU27/HU28): en **Identificar instrumento desde partitura** sube una imagen o PDF; Gemini Vision propone el instrumento y, si el campo está vacío, el título. También muestra compás, clave y tempo detectados.
 2. Elige el formato: **ABC** o **texto**.
-3. Escribe el contenido (máximo 1000 caracteres).
-4. En formato ABC, el contenido debe incluir los campos `X:`, `T:`, `M:`, `L:`, `K:` y al menos una línea musical; si falta algo, se muestra un error.
+3. Escribe el contenido (máximo 1000 caracteres), o usa **Subir imagen de partitura** para seleccionar una imagen o **Tomar foto** para usar la cámara.
+4. Revisa la imagen y pulsa **Confirmar y procesar** (o **Cancelar**). Al confirmar, la imagen se envía a Roboflow; si la conversión está configurada y las detecciones son suficientes, se inserta una propuesta ABC editable. Revísala y corrige notas, tonalidad, compás y duración antes de publicar.
+5. En formato ABC, el contenido debe incluir los campos `X:`, `T:`, `M:`, `L:`, `K:` y al menos una línea musical; si falta algo, se muestra un error.
+
+El contenido insertado desde una imagen se marca como **Generado por IA** hasta que lo edites.
+
+Después de una conversión exitosa aparece **Reportar un problema** junto a las acciones para publicar o guardar. Opcionalmente describe el error y guarda el paquete de revisión en el almacenamiento privado de esta instalación. El paquete incluye la imagen, el JSON de reconocimiento, el ABC original y el contenido actual; no se envía a Roboflow ni a otro modelo.
 
 ## 5. Ver el detalle (`/scores/<id>`)
 
@@ -35,7 +41,7 @@ Flujos disponibles según las pantallas actuales de `frontend/src`. La interfaz 
 
 ## 6. Editar y eliminar
 
-- `/scores/<id>/edit` permite cambiar **título, instrumento, descripción, formato y contenido**. También ofrece dictado (HU11) y carga local de `.abc` (HU19).
+- `/scores/<id>/edit` permite cambiar **título, instrumento, descripción, formato y contenido**. También ofrece dictado (HU11), carga local de `.abc` (HU19) y conversión de imagen/cámara (US-022).
 - Eliminar quita la partitura y vuelve al feed.
 - Solo el propietario puede editar o eliminar; otros usuarios reciben 403 desde la API.
 
@@ -54,6 +60,7 @@ Flujos disponibles según las pantallas actuales de `frontend/src`. La interfaz 
 - **Reproducir (HU15):** reproduce en el navegador las partituras ABC que el lector puede interpretar. Otros formatos o elementos no soportados muestran un mensaje.
 - **Descargar (HU18):** el MP3 de solfeo generado se puede descargar desde la interfaz.
 - **Cargar un archivo (HU19):** desde los formularios de creación o edición, al elegir un archivo `.abc`, el navegador lee su texto localmente y lo coloca en el editor; el archivo no se carga al servidor solo por seleccionarlo.
+- **Convertir una imagen (US-022):** desde creación o edición, sube una foto o usa la cámara; confirma la vista previa para enviarla a los modelos de notas y pentagramas de Roboflow y recibir un borrador ABC editable. La conversión experimental estima alturas con las líneas del pentagrama y duración con las clases del modelo; presupone clave de Sol, `K:C` y `M:4/4`. Si las detecciones omiten demasiadas cabezas de nota o los modelos no están disponibles, se muestra un error y el contenido actual se conserva. Revisa la precisión manualmente.
 - **Elegir instrumento (HU20):** en partituras ABC compatibles, selecciona Piano, Guitarra, Violín, Flauta, Trompeta o Saxofón (estos cuatro últimos con insignia «IA»). Los instrumentos IA pueden usar el fallback Tone.js con un aviso. El MP3 instrumental, cuando se ofrece, es independiente del MP3 de solfeo. El flujo está en el código, pero no cuenta con validación P06 de historia ni E2E actual.
 - **Preguntar al tutor (HU21):** en el detalle, lee el aviso de privacidad y acepta antes de iniciar la conversación. La voz se transmite a Gemini durante la sesión, que termina tras 2 minutos o al pulsar "Terminar"; existe fallback de pregunta escrita. La implementación está registrada, pero falta validación P06 de historia, prueba de micrófono real y aceptación.
 
@@ -61,4 +68,4 @@ El responsable del proyecto informó que el equipo aprobó CR-005/006/007; la fe
 
 ## 9. Límites de esta versión
 
-OMR, recuperación de cuenta y gestión diferenciada de roles no están implementados en este alcance. Las limitaciones de verificación y los cambios pendientes se describen en [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
+La interfaz, el endpoint y un conversor experimental de detecciones están implementados. La clave API de Roboflow debe configurarse como secreto del backend. La muestra recibida omitió la mayoría de las cabezas de nota y por ello se rechaza; la calidad sigue sin validarse en partituras reales. Recuperación de cuenta y gestión diferenciada de roles no están implementadas en este alcance. Las limitaciones de verificación y los cambios pendientes se describen en [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).

@@ -41,6 +41,101 @@ test.describe("Notara E2E", () => {
     );
   });
 
+  test("image recognition waits for confirmation and inserts editable ABC", async ({ page }) => {
+    await registerUser(page);
+    await page.goto("/scores/new");
+    let inferenceCalls = 0;
+    let reportCalls = 0;
+    let reportBody = "";
+    const requestId = "0123456789ab";
+    const modelOutput = {
+      request_id: requestId,
+      model_ids: { notes: "sheet-music-player/13", staves: "sheet-music-9gkme/3" },
+      model_responses: {
+        notes: { predictions: [{ class: "quarter note" }] },
+        staves: { predictions: [{ class: "staff" }] },
+      },
+      combined_predictions: { image_size: { width: 20, height: 20 }, predictions: [] },
+      converter_preflight: { status: "passed" },
+    };
+    await page.route("**/api/v1/scores/recognize-image/", async (route) => {
+      inferenceCalls += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          abc: "X:1\nT:Foto\nM:4/4\nL:1/4\nK:C\nC D E F |",
+          request_id: requestId,
+          model_output: modelOutput,
+        }),
+      });
+    });
+    await page.route("**/api/v1/scores/recognition-reports/", async (route) => {
+      reportCalls += 1;
+      reportBody = (await route.request().postDataBuffer())?.toString("utf8") ?? "";
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          report_id: "report-id-1",
+          status: "pending_manual_review",
+          message: "El reporte se guardó localmente y no se envió a ningún modelo.",
+        }),
+      });
+    });
+
+    await expect(page.getByRole("button", { name: "Reportar un problema" })).toHaveCount(0);
+    const uploadInput = page.locator('input[accept="image/jpeg,image/png,image/webp"]');
+    const image = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l3sAAAAASUVORK5CYII=",
+      "base64",
+    );
+    await uploadInput.setInputFiles({ name: "score.png", mimeType: "image/png", buffer: image });
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.getByLabel("Tu partitura *")).toHaveValue("");
+    expect(inferenceCalls).toBe(0);
+
+    await uploadInput.setInputFiles({ name: "score.png", mimeType: "image/png", buffer: image });
+    await page.getByRole("button", { name: "Confirmar y procesar" }).click();
+    await expect(page.getByLabel("Tu partitura *")).toHaveValue("X:1\nT:Foto\nM:4/4\nL:1/4\nK:C\nC D E F |");
+    await expect(page.getByRole("button", { name: /Notación ABC/i })).toHaveAttribute("aria-pressed", "true");
+    const reportButton = page.getByRole("button", { name: "Reportar un problema" });
+    await expect(reportButton).toBeVisible();
+    expect(inferenceCalls).toBe(1);
+    for (const width of [360, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bounds = await reportButton.boundingBox();
+      expect(bounds).not.toBeNull();
+      if (bounds) {
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+      }
+    }
+
+    await reportButton.click();
+    const reportDialog = page.getByRole("dialog", { name: "Reportar un problema" });
+    await expect(reportDialog).toBeVisible();
+    const commentField = page.getByLabel("¿Qué error detectaste? (opcional)");
+    await expect(commentField).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(reportDialog.getByRole("button", { name: "Guardar reporte" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(commentField).toBeFocused();
+    await reportDialog.getByRole("button", { name: "Cancelar" }).click();
+    expect(reportCalls).toBe(0);
+
+    await reportButton.click();
+    await page.getByLabel("¿Qué error detectaste? (opcional)").fill("La segunda nota está mal.");
+    await page.getByRole("button", { name: "Guardar reporte" }).click();
+    await expect(page.getByText(/Reporte guardado localmente para revisión/)).toBeVisible();
+    expect(reportCalls).toBe(1);
+    expect(reportBody).toContain('name="image"');
+    expect(reportBody).toContain('name="model_output"');
+    expect(reportBody).toContain('name="recognized_abc"');
+    expect(reportBody).toContain("La segunda nota está mal.");
+  });
+
   test("registro, login, logout y acceso anónimo a rutas protegidas", async ({ page }) => {
     const token = uniqueToken();
     const name = `Usuario ${token}`;
@@ -100,6 +195,37 @@ test.describe("Notara E2E", () => {
 
     await expect(page.getByRole("heading", { name: afterTitle })).toBeVisible();
     await expect(page).toHaveURL(/\/scores\/\d+\/?$/);
+  });
+
+  test("report button appears on edit after image recognition", async ({ page }) => {
+    await registerUser(page);
+    await publishScore(page, `Editar con imagen ${uniqueToken()}`);
+    await page.getByRole("link", { name: /Ver partitura/i }).first().click();
+    await page.getByRole("link", { name: "Editar" }).click();
+    await expect(page.getByRole("button", { name: "Reportar un problema" })).toHaveCount(0);
+    await page.route("**/api/v1/scores/recognize-image/", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          abc: "X:1\nT:Foto editada\nM:4/4\nL:1/4\nK:C\nC D E F |",
+          request_id: "edit-request-1",
+          model_output: { predictions: [] },
+        }),
+      });
+    });
+    const image = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l3sAAAAASUVORK5CYII=",
+      "base64",
+    );
+    await page.locator('input[accept="image/jpeg,image/png,image/webp"]').setInputFiles({
+      name: "score.png",
+      mimeType: "image/png",
+      buffer: image,
+    });
+    await page.getByRole("button", { name: "Confirmar y procesar" }).click();
+    await expect(page.getByLabel("Tu partitura *")).toHaveValue(/Foto editada/);
+    await expect(page.getByRole("button", { name: "Reportar un problema" })).toBeVisible();
   });
 
   test("eliminación de una partitura del propietario", async ({ page }) => {

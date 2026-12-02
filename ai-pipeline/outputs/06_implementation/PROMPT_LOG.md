@@ -176,3 +176,19 @@ implementation-log evidence requirements.
 - Entorno: Python 3.11.9, Django 5.2.18, DRF 3.15.2. `accounts scores voice`: 165 tests ejecutados, 164 PASS, 1 omitido por requerir PostgreSQL; `manage.py check` y `makemigrations --check --dry-run`: PASS. SQLite de prueba aislada en `%TEMP%`.
 - `npm.cmd run typecheck` desde `frontend/`: no reproducible por dependencias ausentes en `node_modules` (`@tensorflow/tfjs`, `tone`, `@breezystack/lamejs`), aunque declaradas en `package.json` y `pnpm-lock.yaml`. No se reinstalaron paquetes ni se sobrescribió `frontend/dist`.
 - Resultado P06: `PASS_WITH_WARNINGS`, ejecución `PARTIAL`; se conservan gates de aceptación manual, PostgreSQL y dependencias locales del frontend. La implementación de CR-005/006/007 no se presenta como aceptación ni ratificación.
+
+## P06.23 — US-023 Report a Recognized Score Problem (2026-12-01)
+
+- Prompt: `prompts/06_implementation/P06.23_US-023_review_and_correct_recognized_score.md`.
+- Implementation and validation records: `US-023_RECOGNITION_REPORTS_IMPLEMENTATION.md`, `US-023_RECOGNITION_REPORTS_VALIDATION.md`.
+- Result: `PASS_WITH_WARNINGS`; evidence includes 27 focused backend tests, passing frontend typecheck/build, and 2 passing targeted Playwright tests. Full backend suite ran 201 tests with 2 skipped before the last boundary test was added.
+- Scope note: requester-clarified report flow is implemented, but US-023 is not reconciled into P02–P05; deployment persistence/access controls and retention remain open.
+
+## P06.22–P06.25 — Image recognition story prompts (2026-12-02)
+
+- Updated `P06.22_US-022_get_draft_score_from_picture.md` to distinguish ordinary recognition (no Notara image retention) from the separately opted-in US-023 report package. It also names US-024/025 as dependent requested stories.
+- US-022 now has retrospective P06 implementation and validation records in `outputs/06_implementation/` (`IMPLEMENTED_WITH_GAPS`; `PASS_WITH_WARNINGS` / `PARTIAL`). They document existing repository evidence only; no code was changed in this pass. Live-model accuracy, physical-camera checks, and upstream reconciliation remain open.
+- US-023 has an implementation record and validation report (`PASS_WITH_WARNINGS` / `PARTIAL`); canonical P02–P05 reconciliation and deployment storage/access/retention checks remain open.
+- Added `P06.24_US-024_photo_quality_feedback.md` and `P06.25_US-025_publish_recognized_score.md`. Both preserve supplied story scope, define provisional verification checks, and require upstream reconciliation before implementation.
+- **Pipeline gate:** P00/P01, P02 v5.6, P03 v4.6, P04 v4.5 and P05 v4.6 still place OMR/image recognition outside scope. P07-P10 prompts also contain OMR/image exclusions. Reconcile the approved scope, acceptance criteria, priorities/estimates, UX flows/messages/accessibility, architecture/contracts, and downstream test/CI/documentation/evaluation instructions before treating US-022–025 as pipeline-baselined. No IDs, priorities, estimates, technical thresholds, or approvals were invented here.
+- No application code, tests, runtime configuration, or dependencies were changed in this documentation-only prompt pass.

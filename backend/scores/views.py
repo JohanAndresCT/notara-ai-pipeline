@@ -15,7 +15,25 @@ from voice.errors import error_response
 from voice.transcription import TranscriptionError, transcribe_upload
 
 from .abc_reader import playback_data
+from .image_recognition import (
+    InvalidScoreImage,
+    RoboflowUnavailable,
+    ScoreImageTooLarge,
+    ScoreImageUnrecognized,
+    recognize_score_image,
+)
 from .models import Comment, Like, Reaction, Score
+from .recognition_reports import (
+    InvalidRecognitionReport,
+    RecognitionReportStorageError,
+    save_recognition_report,
+)
+from .instrument_recognition import (
+    InstrumentRecognitionError,
+    call_gemini_vision,
+    validate_file,
+)
+from .omr import run_omr
 
 VOICE_COMMENT_MESSAGES = {
     "AUDIO_TOO_LARGE": "La grabación es demasiado grande (máximo 2 MB).",
@@ -208,6 +226,138 @@ def scores_view(request):
         content=normalized["content"],
     )
     return JsonResponse({"score": _score_data(score, request.user)}, status=201)
+
+
+@require_http_methods(["POST"])
+def score_image_recognition_view(request):
+    if not request.user.is_authenticated:
+        return error_response(
+            "AUTHENTICATION_REQUIRED",
+            "Se requiere una sesión autenticada.",
+            401,
+        )
+    try:
+        upload = request.FILES.get("image")
+    except (RequestDataTooBig, MultiPartParserError):
+        return error_response(
+            "SCORE_IMAGE_TOO_LARGE",
+            "La imagen no puede superar los 4 MB.",
+            413,
+        )
+    if upload is None:
+        return error_response(
+            "SCORE_IMAGE_INVALID",
+            "Envía una imagen JPG, PNG o WebP.",
+            400,
+        )
+    try:
+        recognition = recognize_score_image(upload)
+    except ScoreImageTooLarge:
+        return error_response(
+            "SCORE_IMAGE_TOO_LARGE",
+            "La imagen no puede superar los 4 MB.",
+            413,
+        )
+    except InvalidScoreImage:
+        return error_response(
+            "SCORE_IMAGE_INVALID",
+            "La imagen no es válida. Usa un archivo JPG, PNG o WebP.",
+            400,
+        )
+    except RoboflowUnavailable:
+        return error_response(
+            "IMAGE_RECOGNITION_UNAVAILABLE",
+            "El reconocimiento de partituras no está disponible. Inténtalo más tarde.",
+            503,
+        )
+    except ScoreImageUnrecognized:
+        return error_response(
+            "IMAGE_NOT_RECOGNIZED",
+            "No se pudo interpretar la partitura de la imagen. Prueba con una foto más clara.",
+            422,
+        )
+
+    abc = recognition.abc
+    if len(abc) > 1000 or _abc_validation_error(abc):
+        return error_response(
+            "IMAGE_NOT_RECOGNIZED",
+            "La imagen no produjo una partitura ABC válida. Prueba con una foto más clara.",
+            422,
+        )
+    return JsonResponse(
+        {
+            "abc": abc,
+            "request_id": recognition.request_id,
+            "model_output": recognition.model_output,
+        }
+    )
+
+
+@require_http_methods(["POST"])
+def score_recognition_report_view(request):
+    if not request.user.is_authenticated:
+        return error_response(
+            "AUTHENTICATION_REQUIRED",
+            "Se requiere una sesión autenticada.",
+            401,
+        )
+
+    try:
+        image_upload = request.FILES.get("image")
+        if image_upload is None:
+            return error_response(
+                "SCORE_RECOGNITION_REPORT_INVALID",
+                "El reporte debe incluir la imagen original.",
+                400,
+            )
+        report_id = save_recognition_report(
+            image_upload=image_upload,
+            model_output_json=request.POST.get("model_output", ""),
+            request_id=request.POST.get("request_id", ""),
+            recognized_abc=request.POST.get("recognized_abc", ""),
+            corrected_content=request.POST.get("corrected_content", ""),
+            corrected_format=request.POST.get("corrected_format", ""),
+            comment=request.POST.get("comment", ""),
+        )
+    except (RequestDataTooBig, MultiPartParserError):
+        return error_response(
+            "SCORE_RECOGNITION_REPORT_INVALID",
+            "El reporte supera el tamaño permitido o no es válido.",
+            413,
+        )
+    except ScoreImageTooLarge:
+        return error_response(
+            "SCORE_IMAGE_TOO_LARGE",
+            "La imagen no puede superar los 4 MB.",
+            413,
+        )
+    except InvalidScoreImage:
+        return error_response(
+            "SCORE_IMAGE_INVALID",
+            "La imagen del reporte no es válida. Usa un archivo JPG, PNG o WebP.",
+            400,
+        )
+    except InvalidRecognitionReport as exc:
+        return error_response(
+            "SCORE_RECOGNITION_REPORT_INVALID",
+            str(exc),
+            400,
+        )
+    except RecognitionReportStorageError:
+        return error_response(
+            "SCORE_RECOGNITION_REPORT_UNAVAILABLE",
+            "No se pudo guardar el reporte en este servidor. Inténtalo de nuevo más tarde.",
+            500,
+        )
+
+    return JsonResponse(
+        {
+            "report_id": report_id,
+            "status": "pending_manual_review",
+            "message": "El reporte se guardó localmente y no se envió a ningún modelo.",
+        },
+        status=201,
+    )
 
 
 @require_http_methods(["GET", "PATCH", "DELETE"])
@@ -434,3 +584,65 @@ def score_like_view(request, score_id):
     else:
         Like.objects.filter(score=score, user=request.user).delete()
     return JsonResponse({"liked": request.method == "PUT", "like_count": score.likes.count()})
+
+
+@require_http_methods(["POST"])
+def recognize_instrument_view(request):
+    """HU27: identify the instrument in a score image or PDF via Gemini Vision."""
+    if not request.user.is_authenticated:
+        return error_response("AUTHENTICATION_REQUIRED", "Se requiere una sesión autenticada.", 401)
+    try:
+        uploaded = request.FILES.get("file")
+    except (RequestDataTooBig, MultiPartParserError):
+        return error_response("FILE_TOO_LARGE", "El archivo supera el tamaño máximo.", 400)
+    if uploaded is None:
+        return error_response("FILE_MISSING", "Envía un archivo de imagen o PDF.", 400)
+    try:
+        image_bytes, _mime = validate_file(uploaded)
+    except ValueError as exc:
+        code = str(exc)
+        if code == "FILE_TOO_LARGE":
+            return error_response("FILE_TOO_LARGE", "El archivo supera los 10 MB.", 400)
+        return error_response("INVALID_FILE_TYPE", "Tipo de archivo no permitido.", 400)
+    try:
+        metadata = call_gemini_vision(image_bytes)
+    except RuntimeError:
+        return error_response("AI_SERVICE_UNAVAILABLE", "El servicio de análisis no está disponible.", 503)
+    return JsonResponse({
+        "instrument":     metadata["instrument"],
+        "title":          metadata["title"],
+        "composer":       metadata["composer"],
+        "time_signature": metadata["time_signature"],
+        "clef":           metadata["clef"],
+        "tempo":          metadata["tempo"],
+    })
+
+
+@require_http_methods(["POST"])
+def omr_view(request):
+    """HU30: run OMR on a score image and return ABC + failed measures."""
+    if not request.user.is_authenticated:
+        return error_response("AUTHENTICATION_REQUIRED", "Se requiere una sesión autenticada.", 401)
+    try:
+        uploaded = request.FILES.get("file")
+    except (RequestDataTooBig, MultiPartParserError):
+        return error_response("FILE_TOO_LARGE", "El archivo supera el tamaño máximo.", 400)
+    if uploaded is None:
+        return error_response("FILE_MISSING", "Envía un archivo de imagen o PDF.", 400)
+    try:
+        image_bytes, _mime = validate_file(uploaded)
+    except ValueError as exc:
+        code = str(exc)
+        if code == "FILE_TOO_LARGE":
+            return error_response("FILE_TOO_LARGE", "El archivo supera los 10 MB.", 400)
+        return error_response("INVALID_FILE_TYPE", "Tipo de archivo no permitido.", 400)
+    try:
+        result = run_omr(image_bytes)
+    except RuntimeError:
+        return error_response("OMR_SERVICE_UNAVAILABLE", "El reconocimiento no está disponible en este momento.", 503)
+    return JsonResponse({
+        "abc": result["abc"],
+        "failed_measures": result["failed_measures"],
+        "confidence_map": result["confidence_map"],
+        "failed_regions": result["failed_regions"],
+    })

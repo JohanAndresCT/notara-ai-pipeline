@@ -6,13 +6,16 @@ Este documento separa el alcance MVP 2 canónico, funcionalidades implementadas 
 
 | Elemento | Estado |
 |---|---|
-| OMR / reconocimiento de partituras desde imágenes | No implementado; fuera del alcance actual |
-| Subir imágenes a una partitura | No incluido en el alcance aprobado |
+| OMR / reconocimiento de partituras desde imágenes | Excluido del baseline canónico; US-022 tiene interfaz, adaptador backend y conversor experimental. La tonalidad/armadura, alteraciones y polifonía no están implementadas; el compás solo se lee si llega una detección compatible |
+| Subir imágenes a una partitura | Excluido del baseline canónico; la interfaz US-022 permite carga/cámara y envía la imagen a Roboflow solo tras confirmación |
+| Reportes de errores de reconocimiento | US-023 solicitado por el responsable; se almacena el paquete localmente solo tras envío explícito. No se envía al modelo ni se entrena automáticamente; P02–P05 aún no están reconciliados |
 | Roles diferenciados, recuperación de cuenta | No implementados |
 | Edición de comentarios | No implementada; la eliminación por el autor se conserva según DEC-211 |
 | Renderizado gráfico de la notación | No implementado; el contenido de partitura sigue mostrándose como texto |
 
 El inventario P00/P03 de MVP 1 marcaba voz y audio como futuro/no incluido. CR-001 incorporó HU11–HU18, CR-002 incorporó HU19, y la confirmación del responsable del proyecto incorpora al alcance HU20/HU21 y la enmienda CR-006 a US-011. P02 v5.6 contiene US-001–US-021; P03 v4.6 deja US-020/US-021 sin prioridad/estimación y fuera de la capacidad conocida de 31 SP.
+
+El responsable solicitó explícitamente US-022 después de publicarse esos artefactos. La pantalla de creación/edición, el endpoint autenticado y el conversor están implementados; P02/P03/P04/P05 aún no están reconciliados. El backend invoca dos modelos Roboflow configurables mediante `ROBOFLOW_NOTES_MODEL_ID` y `ROBOFLOW_STAVES_MODEL_ID`, y requiere `ROBOFLOW_API_KEY` como secreto local. Se inspeccionó una respuesta real del par actual: 64 detecciones `music-note` y 17 detecciones del modelo de pentagramas (4 `stave-line`, 13 `bar-line-1`). Un intento con esa imagen produjo solo 19 notas ABC y alturas uniformes; se añadió un umbral de cobertura del 70 % para rechazar conversiones tan incompletas. La calidad del conversor con esa imagen debe volver a probarse tras los últimos cambios. Los casos sintéticos suministrados pasan, pero esto no valida la calidad general ni el reconocimiento de tonalidad/armadura. El conversor asume clave de Sol, `K:C` y `M:4/4` por defecto.
 
 ## Estado de aprobación, planificación y validación de CR-005/006/007
 

@@ -49,6 +49,20 @@ export type ScoreComment = {
   created_at: string;
 };
 
+export type ScoreImageRecognitionResult = {
+  abc: string;
+  requestId: string;
+  modelOutput: Record<string, unknown>;
+  warning?: string;
+};
+
+export type ScoreRecognitionReportContext = {
+  image: File;
+  requestId: string;
+  modelOutput: Record<string, unknown>;
+  recognizedAbc: string;
+};
+
 type ApiError = {
   message?: string;
   errors?: Record<string, string[]>;
@@ -77,6 +91,7 @@ const messageTranslations: Record<string, string> = {
   "Could not delete the comment.": "No se pudo eliminar el comentario.",
   "Publication failed.": "No se pudo publicar la partitura.",
   "The publication response was incomplete.": "La respuesta de publicación está incompleta.",
+  "Could not convert the score image.": "No se pudo convertir la imagen de la partitura.",
   "Request body must be valid JSON.": "El cuerpo de la solicitud debe ser JSON válido.",
   "Request body must be a JSON object.": "El cuerpo de la solicitud debe ser un objeto JSON.",
   "Enter your name.": "Escribe tu nombre.",
@@ -440,6 +455,81 @@ export async function publishScore(values: {
   return body.score;
 }
 
+export async function convertScoreImage(image: File): Promise<ScoreImageRecognitionResult> {
+  const csrfToken = await getCsrfToken();
+  const formData = new FormData();
+  formData.append("image", image);
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/scores/recognize-image/", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": csrfToken },
+      body: formData,
+    });
+  } catch {
+    throw new Error("No se pudo conectar para procesar la imagen. Inténtalo de nuevo.");
+  }
+  if (!response.ok) return parseApiError(response, "No se pudo convertir la imagen de la partitura.");
+  const body = (await response.json()) as {
+    abc?: string;
+    request_id?: string;
+    model_output?: Record<string, unknown>;
+    warning?: string;
+  };
+  if (typeof body.abc !== "string" || !body.abc.trim()) {
+    throw new Error("La respuesta de conversión no contiene una partitura ABC.");
+  }
+  if (
+    typeof body.request_id !== "string" ||
+    !body.model_output ||
+    typeof body.model_output !== "object" ||
+    Array.isArray(body.model_output)
+  ) {
+    throw new Error("La respuesta de conversión no incluye los datos para reportar un problema.");
+  }
+  return {
+    abc: body.abc,
+    requestId: body.request_id,
+    modelOutput: body.model_output,
+    warning: body.warning,
+  };
+}
+
+export async function submitScoreRecognitionReport(report: {
+  context: ScoreRecognitionReportContext;
+  correctedContent: string;
+  correctedFormat: PublishedScore["format"];
+  comment: string;
+}): Promise<string> {
+  const csrfToken = await getCsrfToken();
+  const formData = new FormData();
+  formData.append("image", report.context.image);
+  formData.append("request_id", report.context.requestId);
+  formData.append("model_output", JSON.stringify(report.context.modelOutput));
+  formData.append("recognized_abc", report.context.recognizedAbc);
+  formData.append("corrected_content", report.correctedContent);
+  formData.append("corrected_format", report.correctedFormat);
+  formData.append("comment", report.comment);
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/scores/recognition-reports/", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": csrfToken },
+      body: formData,
+    });
+  } catch {
+    throw new Error("No se pudo conectar para guardar el reporte. Inténtalo de nuevo.");
+  }
+  if (!response.ok) return parseApiError(response, "No se pudo guardar el reporte.");
+  const body = (await response.json()) as { report_id?: string };
+  if (typeof body.report_id !== "string" || !body.report_id) {
+    throw new Error("La respuesta del reporte está incompleta.");
+  }
+  return body.report_id;
+}
+
 // HU11 — dictation (POST /api/v1/audio/stt/, see docs/API_STT_HU11.md).
 export type DictationResult = {
   transcript: string;
@@ -605,3 +695,106 @@ export async function askTutor(scoreId: number, question: string) {
   const result = await tutorRequest<{ answer: string }>(`/api/v1/scores/${scoreId}/tutor/ask/`, { question });
   return result.answer;
 }
+
+// HU27 / HU28 — instrument recognition and metadata extraction from score image or PDF.
+export interface ScoreMetadata {
+  instrument: string | null;
+  title: string | null;
+  composer: string | null;
+  time_signature: string | null;
+  clef: string | null;
+  tempo: string | null;
+}
+
+const NULL_METADATA: ScoreMetadata = {
+  instrument: null, title: null, composer: null,
+  time_signature: null, clef: null, tempo: null,
+};
+
+export async function recognizeInstrument(file: File): Promise<ScoreMetadata> {
+  let csrfToken: string;
+  try {
+    csrfToken = await getCsrfToken();
+  } catch {
+    return NULL_METADATA;
+  }
+  const body = new FormData();
+  body.append("file", file);
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/scores/recognize-instrument/", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": csrfToken },
+      body,
+    });
+  } catch {
+    return NULL_METADATA;
+  }
+  if (!response.ok) return NULL_METADATA;
+  const payload = (await response.json().catch(() => ({}))) as Partial<ScoreMetadata>;
+  return {
+    instrument:     payload.instrument     ?? null,
+    title:          payload.title          ?? null,
+    composer:       payload.composer       ?? null,
+    time_signature: payload.time_signature ?? null,
+    clef:           payload.clef           ?? null,
+    tempo:          payload.tempo          ?? null,
+  };
+}
+
+// HU30 — OMR scan: image/PDF of a score to ABC notation (FEAT-003).
+export interface FailedRegion {
+  measure: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  confidence: number;
+}
+
+export interface OmrResult {
+  abc: string | null;
+  failed_measures: number[];
+  confidence_map: Record<number, number>;
+  failed_regions: FailedRegion[];
+}
+
+/** Distinguishes "service down / request failed" from "no symbols recognized". */
+export class OmrServiceError extends Error {
+  constructor(message = "El reconocimiento no está disponible en este momento.") {
+    super(message);
+    this.name = "OmrServiceError";
+  }
+}
+
+export async function scanScore(file: File): Promise<OmrResult> {
+  let csrfToken: string;
+  try {
+    csrfToken = await getCsrfToken();
+  } catch {
+    throw new OmrServiceError();
+  }
+  const body = new FormData();
+  body.append("file", file);
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/scores/omr/", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": csrfToken },
+      body,
+    });
+  } catch {
+    throw new OmrServiceError();
+  }
+  if (!response.ok) throw new OmrServiceError();
+  const payload = (await response.json().catch(() => ({}))) as Partial<OmrResult>;
+  return {
+    abc: payload.abc ?? null,
+    failed_measures: Array.isArray(payload.failed_measures) ? payload.failed_measures : [],
+    confidence_map: payload.confidence_map ?? {},
+    failed_regions: Array.isArray(payload.failed_regions) ? payload.failed_regions : [],
+  };
+}
+

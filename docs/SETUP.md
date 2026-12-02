@@ -31,6 +31,13 @@ Se leen desde el entorno o desde un archivo `.env` en la raíz del repositorio. 
 | `MEDIA_ROOT`, `STATIC_ROOT` | Rutas de archivos | Opcionales; settings define valores por defecto |
 | `DJANGO_FILE_STORAGE_BACKEND` | Backend de almacenamiento | Opcional; usa el backend configurado por Django si se omite |
 | `PROFILE_PHOTO_MAX_BYTES` | Tamaño máximo de foto de perfil | Por defecto 5 MiB |
+| `SCORE_IMAGE_MAX_BYTES`, `SCORE_IMAGE_MAX_PIXELS` | Límites para la imagen de partitura (US-022) | Por defecto 4 MiB y 40 millones de píxeles |
+| `ROBOFLOW_API_KEY` | Clave de Roboflow para el backend | Secreto opcional; solo se lee en Django y nunca debe ir en el frontend, Git o logs |
+| `ROBOFLOW_NOTES_MODEL_ID`, `ROBOFLOW_STAVES_MODEL_ID` | Modelos Roboflow Serverless para notas y pentagramas | `sheet-music-player/13` y `sheet-music-9gkme/3`; se pueden sobrescribir |
+| `ROBOFLOW_DEBUG_JSON_DIR` | Carpeta privada para snapshots JSON de las dos respuestas y la lista combinada | Opcional; local: `var/roboflow-debug`; vacía desactiva los archivos |
+| `POPPLER_PATH` | Ruta a Poppler para convertir PDF a JPEG (HU27, `pdf2image`) | Opcional; necesario en Windows si Poppler no está en el `PATH` |
+| `ROBOFLOW_MODEL_ID`, `ROBOFLOW_TIMEOUT_SECONDS`, `ROBOFLOW_ACTIVE_LEARNING_URL` | Endpoint OMR alternativo `/api/v1/scores/omr/` (HU30) | Opcional; comparte `ROBOFLOW_API_KEY` |
+| `SCORE_RECOGNITION_REPORTS_DIR` | Carpeta privada para reportes optativos de reconocimiento | Por defecto `var/score-recognition-reports`; no se envían a ningún modelo |
 | `STT_DAILY_LIMIT` | Intentos STT admitidos por usuario y día UTC | Por defecto 30 |
 | `STT_MODEL_ID`, `STT_MODEL_SIZE` | Identidad y tamaño del modelo | Defaults restringidos a `Systran/faster-whisper-base`, `base` |
 | `STT_MODEL_DIR` | Directorio local con los pesos `faster-whisper` | Opcional; ruta relativa a la raíz del repositorio o absoluta; vacío desactiva STT |
@@ -52,6 +59,18 @@ Se leen desde el entorno o desde un archivo `.env` en la raíz del repositorio. 
 | `VITE_API_BASE_URL` | Aparece en `.env.example` | No se encontró uso en `frontend/src` ni `vite.config.ts` |
 
 Con `DJANGO_DEBUG=false` se activan cookies seguras, redirección SSL, cabecera de proxy SSL y HSTS (`settings.py`).
+
+### Reconocimiento de partituras (US-022)
+
+La creación y edición permiten subir una imagen o capturarla con la cámara. La imagen se previsualiza y solo se envía al confirmar; el backend la valida y usa `inference-sdk` para enviarla a ambos modelos por HTTPS. Configura `ROBOFLOW_API_KEY`, `ROBOFLOW_NOTES_MODEL_ID` y `ROBOFLOW_STAVES_MODEL_ID` en el entorno del backend. La clave API debe permanecer en un gestor de secretos o en `.env` local ignorado por Git; no se debe codificar, ofuscar ni enviar desde Vite.
+
+El modelo de notas puede devolver la clase genérica `music-note`; en ese caso el conversor usa OpenCV sobre la imagen original para localizar la cabeza, el plica, las banderas/vigas y los puntos, e infiere altura y duración. También admite clases que ya indiquen duración. Las cajas deben incluir centro y tamaño (`x`, `y`, `width`, `height`) o límites. El modelo de pentagramas aporta detecciones `staff`/`stave`; las detecciones `time-signature-*` se conservan solo si están en el primer 15 % del ancho del pentagrama asociado. Las respuestas se normalizan y combinan en un único `predictions` antes de convertir. El resultado ABC usa `L:1/16`.
+
+El backend registra cada intento con un `request_id`: si el SDK recibe respuesta, registra el modelo y el número/clases de detecciones; también registra el resultado del preflight y el motivo concreto de rechazo del conversor. Si `ROBOFLOW_DEBUG_JSON_DIR` está configurado, guarda un único JSON por intento con las respuestas de ambos modelos y `combined_predictions`, antes de convertir. No guarda la imagen ni la clave API. Los archivos son datos privados locales; no los subas a Git ni los expongas públicamente.
+
+Esta conversión inicial es experimental, no un OMR completo: usa `K:C`, `M:4/4` por defecto y un título genérico; solo usa otro compás si llega una detección `time-signature-*` admitida. No interpreta armadura ni alteraciones y no representa polifonía. La posición dentro del pentagrama determina la nota escrita, pero no la tonalidad. Cada nota necesita una detección del modelo; algunas omisiones podrían pasar inadvertidas y dejar el borrador incompleto. El backend rechaza resultados si OpenCV no puede analizar al menos el 70 % de las detecciones de nota o si la cobertura estimada es claramente insuficiente; ambas comprobaciones son heurísticas. Revisa y corrige el ABC en el editor antes de publicar. Sin una clave API/modelos válidos, o si no se detecta un pentagrama/notas compatibles, el endpoint devuelve error en vez de fabricar una partitura. La conversión no almacena las fotos; se guardan solo si el usuario envía explícitamente un reporte, en la carpeta privada configurada para reportes.
+
+Roboflow Universe muestra candidatos de detección OMR, como [Tokyo University of Science: optical-music-recognition](https://universe.roboflow.com/tokyo-university-of-science-ainzg/optical-music-recognition) y [Formula1: optical-music-recognition, versión 2](https://universe.roboflow.com/formula1/optical-music-recognition-qimgd/model/2). No se ha verificado que sus clases cubran una partitura general, que generen ABC directamente, ni su licencia/calidad para este producto. Evalúa el modelo y su licencia con un corpus representativo y agrega la etapa de conversión ABC al Workflow antes de habilitarlo en Notara.
 
 ## Opción A: ejecución local sin Docker (SQLite)
 

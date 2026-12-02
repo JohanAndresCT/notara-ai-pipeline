@@ -129,7 +129,7 @@ Backend: 175 pruebas en SQLite (173 pasaron, 2 omitidas por ser exclusivas de Po
 
 ## 12. Limitaciones y alcance
 
-- MVP 2 no incluye OMR, reconocimiento de partituras desde imágenes, recuperación de cuenta ni gestión diferenciada de roles.
+- El baseline canónico de MVP 2 excluye OMR. US-022 se incorporó por solicitud explícita después del baseline: la interfaz, el endpoint y un conversor experimental OpenCV están implementados. Los dos modelos actuales devolvieron 64 detecciones `music-note` en una solicitud real, pero el primer intento de conversión solo produjo 19 notas y alturas uniformes. Se añadió un umbral para rechazar salidas tan incompletas; la conversión real debe probarse de nuevo. La armadura y las alteraciones no se reconocen y el compás usa 4/4 por defecto. Recuperación de cuenta y gestión diferenciada de roles no están implementadas.
 - La calidad del dictado, la aceptación de micrófono/navegador, la concurrencia PostgreSQL y los objetivos de memoria/latencia de producción no están todos medidos.
 - CR-005/006/007 están incorporados al alcance canónico P02; la aprobación fue reportada por el responsable. La fecha/acta formal sigue pendiente de documentación y el código no equivale a aceptación de historias.
 - Algunas conductas del backend y frontend difieren de requisitos anteriores; ver [REQUIREMENTS_COVERAGE.md](./docs/REQUIREMENTS_COVERAGE.md).
