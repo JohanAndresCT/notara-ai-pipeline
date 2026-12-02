@@ -21,6 +21,7 @@ from scores.views import (
     score_like_view,
     score_reaction_view,
     score_image_recognition_view,
+    score_recognition_report_view,
     scores_view,
 )
 from voice.speech_views import solfege_view, tutor_view
@@ -74,6 +75,11 @@ urlpatterns = [
         "api/v1/scores/recognize-image/",
         score_image_recognition_view,
         name="score-image-recognition",
+    ),
+    path(
+        "api/v1/scores/recognition-reports/",
+        score_recognition_report_view,
+        name="score-recognition-report",
     ),
     path("api/v1/scores/<int:score_id>/", score_detail_view, name="score-detail-v1"),
     path(

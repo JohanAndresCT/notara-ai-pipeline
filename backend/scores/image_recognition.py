@@ -4,6 +4,7 @@ import math
 import os
 import re
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
@@ -58,6 +59,13 @@ class RoboflowUnavailable(Exception):
 
 class ScoreImageUnrecognized(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class ScoreImageRecognitionResult:
+    abc: str
+    request_id: str
+    model_output: dict
 
 
 def _validate_image(upload) -> bytes:
@@ -324,7 +332,10 @@ def _merge_model_predictions(
     }
 
 
-def _call_roboflow_models(image_bytes: bytes, request_id: str | None = None) -> dict:
+def _call_roboflow_models_with_artifact(
+    image_bytes: bytes,
+    request_id: str | None = None,
+) -> tuple[dict, dict]:
     request_id = request_id or uuid.uuid4().hex[:12]
     notes_model_id = settings.ROBOFLOW_NOTES_MODEL_ID
     staves_model_id = settings.ROBOFLOW_STAVES_MODEL_ID
@@ -413,14 +424,22 @@ def _call_roboflow_models(image_bytes: bytes, request_id: str | None = None) -> 
         json.dumps(preflight["duration_classes"], ensure_ascii=False, sort_keys=True),
         artifact_path or "not_saved",
     )
+    return merged, artifact
+
+
+def _call_roboflow_models(image_bytes: bytes, request_id: str | None = None) -> dict:
+    merged, _ = _call_roboflow_models_with_artifact(image_bytes, request_id=request_id)
     return merged
 
 
-def recognize_score_image(upload) -> str:
+def recognize_score_image(upload) -> ScoreImageRecognitionResult:
     image_bytes = _validate_image(upload)
     request_id = uuid.uuid4().hex[:12]
     logger.info("score_image_processing_started request_id=%s", request_id)
-    output = _call_roboflow_models(image_bytes, request_id=request_id)
+    output, artifact = _call_roboflow_models_with_artifact(
+        image_bytes,
+        request_id=request_id,
+    )
     logger.info("abc_conversion_started request_id=%s", request_id)
     try:
         abc, warnings = convert_detections(output, image_bytes)
@@ -442,4 +461,11 @@ def recognize_score_image(upload) -> str:
         request_id,
         len(abc),
     )
-    return abc
+    model_output = _sanitize_debug_value(artifact)
+    if not isinstance(model_output, dict):
+        raise ScoreImageUnrecognized("model output is invalid")
+    return ScoreImageRecognitionResult(
+        abc=abc,
+        request_id=request_id,
+        model_output=model_output,
+    )

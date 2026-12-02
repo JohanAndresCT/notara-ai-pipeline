@@ -2,7 +2,15 @@ import { useRef, useState, type FormEvent } from "react";
 import AbcFileLoader from "./AbcFileLoader";
 import DictationPanel from "./DictationPanel";
 import ScoreImageImporter from "./ScoreImageImporter";
-import { convertScoreImage, instrumentOptions, publishScore, type DictationResult, type PublishedScore } from "./lib/api";
+import ScoreRecognitionReport from "./ScoreRecognitionReport";
+import {
+  convertScoreImage,
+  instrumentOptions,
+  publishScore,
+  type DictationResult,
+  type PublishedScore,
+  type ScoreRecognitionReportContext,
+} from "./lib/api";
 import { dictationBlockReason, mergeDictation } from "./lib/dictationMerge";
 import Icon from "./Icon";
 
@@ -16,6 +24,7 @@ export default function ScoreCreatePage() {
   const [errors, setErrors] = useState(emptyErrors);
   const [formError, setFormError] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
+  const [imageReport, setImageReport] = useState<ScoreRecognitionReportContext | null>(null);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
   function insertAbc(text: string) {
@@ -103,7 +112,19 @@ export default function ScoreCreatePage() {
           <div className="input-tools" aria-label="Otras formas de crear la partitura" role="group">
             <DictationPanel title={title} disabledReason={dictationBlockReason(content, format)} onResult={handleDictation} />
             <AbcFileLoader hasContent={Boolean(content.trim())} onLoad={insertAbc} />
-            <ScoreImageImporter hasContent={Boolean(content.trim())} onConvert={convertScoreImage} onLoad={insertAbc} />
+            <ScoreImageImporter
+              hasContent={Boolean(content.trim())}
+              onConvert={convertScoreImage}
+              onLoad={insertAbc}
+              onRecognition={(image, result) =>
+                setImageReport({
+                  image,
+                  requestId: result.requestId,
+                  modelOutput: result.modelOutput,
+                  recognizedAbc: result.abc,
+                })
+              }
+            />
           </div>
           <div className={`field content-field ${errors.content ? "has-error" : ""}`}>
             <label htmlFor="score-content">Tu partitura <b>*</b></label>
@@ -112,7 +133,18 @@ export default function ScoreCreatePage() {
             {errors.content?.length ? <FieldError id="score-content-error" text={errors.content[0]} /> : null}
           </div>
           {formError ? <p className="form-error" role="alert">{formError}</p> : null}
-          <div className="form-actions"><a className="button secondary" href="/">Cancelar</a><button className="button primary" type="submit" disabled={isPublishing}>{isPublishing ? "Publicando..." : <>Crear partitura <Icon name="arrowRight" size={16} /></>}</button></div>
+          <div className="form-actions">
+            <a className="button secondary" href="/">Cancelar</a>
+            <button className="button primary" type="submit" disabled={isPublishing}>
+              {isPublishing ? "Publicando..." : <>Crear partitura <Icon name="arrowRight" size={16} /></>}
+            </button>
+            <ScoreRecognitionReport
+              report={imageReport}
+              correctedContent={content}
+              correctedFormat={format}
+              onSubmitted={() => setImageReport(null)}
+            />
+          </div>
         </section>
         <aside className="editor-aside">
           <section className="tip-card"><span aria-hidden="true"><Icon name="sparkles" size={20} /></span><div><strong>Una pequeña idea puede llegar lejos.</strong><p>Comparte una melodía, un ejercicio o un boceto. Tu partitura puede inspirar a alguien.</p></div></section>

@@ -176,3 +176,10 @@ implementation-log evidence requirements.
 - Entorno: Python 3.11.9, Django 5.2.18, DRF 3.15.2. `accounts scores voice`: 165 tests ejecutados, 164 PASS, 1 omitido por requerir PostgreSQL; `manage.py check` y `makemigrations --check --dry-run`: PASS. SQLite de prueba aislada en `%TEMP%`.
 - `npm.cmd run typecheck` desde `frontend/`: no reproducible por dependencias ausentes en `node_modules` (`@tensorflow/tfjs`, `tone`, `@breezystack/lamejs`), aunque declaradas en `package.json` y `pnpm-lock.yaml`. No se reinstalaron paquetes ni se sobrescribió `frontend/dist`.
 - Resultado P06: `PASS_WITH_WARNINGS`, ejecución `PARTIAL`; se conservan gates de aceptación manual, PostgreSQL y dependencias locales del frontend. La implementación de CR-005/006/007 no se presenta como aceptación ni ratificación.
+
+## P06.23 — US-023 Report a Recognized Score Problem (2026-12-01)
+
+- Prompt: `prompts/06_implementation/P06.23_US-023_review_and_correct_recognized_score.md`.
+- Implementation and validation records: `US-023_RECOGNITION_REPORTS_IMPLEMENTATION.md`, `US-023_RECOGNITION_REPORTS_VALIDATION.md`.
+- Result: `PASS_WITH_WARNINGS`; evidence includes 27 focused backend tests, passing frontend typecheck/build, and 2 passing targeted Playwright tests. Full backend suite ran 201 tests with 2 skipped before the last boundary test was added.
+- Scope note: requester-clarified report flow is implemented, but US-023 is not reconciled into P02–P05; deployment persistence/access controls and retention remain open.

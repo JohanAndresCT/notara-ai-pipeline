@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState } from "react";
+import type { ScoreImageRecognitionResult } from "./lib/api";
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-type ConversionResult = { abc: string; warning?: string };
-
 type Props = {
   hasContent: boolean;
-  onConvert: (image: File) => Promise<ConversionResult>;
+  onConvert: (image: File) => Promise<ScoreImageRecognitionResult>;
   onLoad: (abc: string) => void;
+  onRecognition: (image: File, result: ScoreImageRecognitionResult) => void;
 };
 
-export default function ScoreImageImporter({ hasContent, onConvert, onLoad }: Props) {
+export default function ScoreImageImporter({
+  hasContent,
+  onConvert,
+  onLoad,
+  onRecognition,
+}: Props) {
   const uploadRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -136,6 +141,7 @@ export default function ScoreImageImporter({ hasContent, onConvert, onLoad }: Pr
       if (!result.abc.trim()) throw new Error("No se reconocieron notas en la imagen. Prueba con otra foto más clara.");
       if (result.abc.length > 1000) throw new Error("La conversión supera los 1.000 caracteres. Usa una imagen con menos contenido.");
       onLoad(result.abc);
+      onRecognition(image, result);
       setWarning(result.warning ?? "Imagen procesada. Revisa y edita el borrador antes de publicarlo.");
       stopCamera();
       setMode("closed");
@@ -201,11 +207,18 @@ export default function ScoreImageImporter({ hasContent, onConvert, onLoad }: Pr
                   ? "Al confirmar, se procesará la imagen y el contenido actual se reemplazará solo cuando termine correctamente."
                   : "Confirma para convertir la imagen en una partitura ABC editable."}
             </p>
-            <p className="score-image-privacy">Al confirmar, la imagen se enviará a Roboflow para procesarla. Notara no la almacena.</p>
+            <p className="score-image-privacy">
+              Al confirmar, la imagen se enviará a Roboflow para procesarla. Notara no la almacena por la conversión;
+              solo se guardará en un reporte privado si después eliges reportar un problema.
+            </p>
             {mode === "camera" ? (
               <video ref={videoRef} className="score-image-preview" autoPlay playsInline muted />
             ) : (
-              <img className="score-image-preview" src={previewUrl} alt="Vista previa de la imagen de la partitura" />
+              <img
+                className="score-image-preview"
+                src={previewUrl || undefined}
+                alt="Vista previa de la imagen de la partitura"
+              />
             )}
             {error ? <p className="form-error" role="alert">{error}</p> : null}
             {busy ? <p role="status">Reconociendo la partitura...</p> : null}

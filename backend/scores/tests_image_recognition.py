@@ -19,14 +19,36 @@ from .abc_converter import (
 )
 from .abc_reader import read_abc
 from .image_recognition import (
+    ScoreImageRecognitionResult,
     ScoreImageUnrecognized,
     _call_roboflow_models,
     _merge_model_predictions,
     _validate_image,
+    recognize_score_image,
 )
 
 ABC_SCORE = "X:1\nT:Escala\nM:4/4\nL:1/4\nK:C\nC D E F |"
 RECOGNIZE_URL = "/api/v1/scores/recognize-image/"
+REPORT_URL = "/api/v1/scores/recognition-reports/"
+REQUEST_ID = "0123456789ab"
+MODEL_OUTPUT = {
+    "request_id": REQUEST_ID,
+    "model_ids": {
+        "notes": "sheet-music-player/13",
+        "staves": "sheet-music-9gkme/3",
+    },
+    "model_responses": {
+        "notes": {"predictions": [{"class": "quarter note"}]},
+        "staves": {"predictions": [{"class": "staff"}]},
+    },
+    "combined_predictions": {"image_size": {"width": 20, "height": 20}, "predictions": []},
+    "converter_preflight": {"status": "passed"},
+}
+RECOGNITION_RESULT = ScoreImageRecognitionResult(
+    abc=ABC_SCORE,
+    request_id=REQUEST_ID,
+    model_output=MODEL_OUTPUT,
+)
 
 
 def image_upload(name="score.png", image_format="PNG"):
@@ -152,13 +174,184 @@ class ScoreImageRecognitionTests(TestCase):
         self.assertEqual(response.json()["code"], "AUTHENTICATION_REQUIRED")
         recognize.assert_not_called()
 
-    @patch("scores.views.recognize_score_image", return_value=ABC_SCORE)
+    @patch("scores.views.recognize_score_image", return_value=RECOGNITION_RESULT)
     def test_returns_editable_abc_from_valid_image(self, recognize):
         response = self.post_image()
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"abc": ABC_SCORE})
+        self.assertEqual(
+            response.json(),
+            {
+                "abc": ABC_SCORE,
+                "request_id": REQUEST_ID,
+                "model_output": MODEL_OUTPUT,
+            },
+        )
         recognize.assert_called_once()
+
+    @patch("scores.image_recognition.convert_detections", return_value=(ABC_SCORE, []))
+    @patch("scores.image_recognition._call_roboflow_models_with_artifact")
+    def test_recognition_result_keeps_sanitized_model_outputs(self, infer, convert):
+        artifact = {
+            **MODEL_OUTPUT,
+            "model_responses": {
+                **MODEL_OUTPUT["model_responses"],
+                "notes": {
+                    "predictions": [{"class": "quarter note"}],
+                    "api_key": "must-not-reach-browser",
+                },
+            },
+        }
+
+        def inference_result(image_bytes, request_id):
+            self.assertTrue(image_bytes)
+            return (
+                MODEL_OUTPUT["combined_predictions"],
+                {**artifact, "request_id": request_id},
+            )
+
+        infer.side_effect = inference_result
+
+        result = recognize_score_image(image_upload())
+
+        self.assertEqual(result.abc, ABC_SCORE)
+        self.assertEqual(result.model_output["request_id"], result.request_id)
+        self.assertEqual(
+            result.model_output["model_responses"]["notes"]["api_key"],
+            "[redacted]",
+        )
+        convert.assert_called_once()
+
+    def post_report(self, image=None, include_image=True, **overrides):
+        data = {
+            "model_output": json.dumps(MODEL_OUTPUT),
+            "request_id": REQUEST_ID,
+            "recognized_abc": ABC_SCORE,
+            "corrected_content": ABC_SCORE.replace("C D", "C E"),
+            "corrected_format": "ABC",
+            "comment": "El segundo tono se reconoció mal.",
+        }
+        if include_image:
+            data["image"] = image or image_upload()
+        data.update(overrides)
+        return self.client.post(
+            REPORT_URL,
+            data=data,
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+
+    def test_saves_opt_in_report_package_without_calling_model(self):
+        private_model_output = {
+            **MODEL_OUTPUT,
+            "model_responses": {
+                **MODEL_OUTPUT["model_responses"],
+                "notes": {
+                    "predictions": [{"class": "quarter note"}],
+                    "api_key": "must-not-be-saved",
+                },
+            },
+        }
+        with TemporaryDirectory() as report_dir:
+            with override_settings(SCORE_RECOGNITION_REPORTS_DIR=report_dir):
+                with patch("scores.image_recognition.InferenceHTTPClient") as inference_client:
+                    response = self.post_report(model_output=json.dumps(private_model_output))
+
+                self.assertEqual(response.status_code, 201)
+                self.assertEqual(response.json()["status"], "pending_manual_review")
+                inference_client.assert_not_called()
+                report_path = Path(report_dir) / response.json()["report_id"]
+                report = json.loads((report_path / "report.json").read_text(encoding="utf-8"))
+                model_output = json.loads(
+                    (report_path / "model_output.json").read_text(encoding="utf-8")
+                )
+                self.assertEqual(
+                    (report_path / "score-image.png").read_bytes(),
+                    image_upload().read(),
+                )
+
+        self.assertEqual(report["schema"], "notara.score-recognition-report")
+        self.assertEqual(report["schema_version"], "1.0")
+        self.assertEqual(report["recognized_abc"], ABC_SCORE)
+        self.assertEqual(report["corrected_score"]["format"], "ABC")
+        self.assertEqual(
+            report["corrected_score"]["content"],
+            ABC_SCORE.replace("C D", "C E"),
+        )
+        self.assertEqual(report["user_comment"], "El segundo tono se reconoció mal.")
+        self.assertEqual(report["review_status"], "pending_manual_review")
+        self.assertFalse(report["training_eligible"])
+        self.assertEqual(model_output["request_id"], REQUEST_ID)
+        self.assertEqual(
+            model_output["model_responses"]["notes"]["api_key"],
+            "[redacted]",
+        )
+
+    def test_report_requires_authentication_and_csrf(self):
+        data = {
+            "image": image_upload(),
+            "model_output": json.dumps(MODEL_OUTPUT),
+            "request_id": REQUEST_ID,
+            "recognized_abc": ABC_SCORE,
+            "corrected_content": ABC_SCORE,
+            "corrected_format": "ABC",
+            "comment": "",
+        }
+        anonymous = Client(enforce_csrf_checks=True)
+        csrf = anonymous.get("/api/v1/csrf/").json()["csrfToken"]
+
+        with TemporaryDirectory() as report_dir:
+            with override_settings(SCORE_RECOGNITION_REPORTS_DIR=report_dir):
+                unauthenticated = anonymous.post(
+                    REPORT_URL,
+                    data=data,
+                    HTTP_X_CSRFTOKEN=csrf,
+                )
+                missing_csrf = Client(enforce_csrf_checks=True)
+                missing_csrf.force_login(self.user)
+                csrf_failure = missing_csrf.post(REPORT_URL, data=data)
+
+            self.assertEqual(unauthenticated.status_code, 401)
+            self.assertEqual(unauthenticated.json()["code"], "AUTHENTICATION_REQUIRED")
+            self.assertEqual(csrf_failure.status_code, 403)
+            self.assertEqual(list(Path(report_dir).glob("*/report.json")), [])
+
+    def test_rejects_mismatched_or_invalid_model_output_without_saving_report(self):
+        with TemporaryDirectory() as report_dir:
+            with override_settings(SCORE_RECOGNITION_REPORTS_DIR=report_dir):
+                response = self.post_report(model_output="[]")
+
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(
+                list(Path(report_dir).glob("*/report.json")),
+                [],
+            )
+
+    def test_rejects_oversized_report_fields_without_saving_report(self):
+        oversized_model_output = json.dumps(MODEL_OUTPUT) + (" " * (2 * 1024 * 1024))
+        invalid_fields = {
+            "model_output": oversized_model_output,
+            "request_id": "fedcba987654",
+            "recognized_abc": "x" * 1001,
+            "corrected_content": "x" * 1001,
+            "comment": "x" * 1001,
+        }
+        with TemporaryDirectory() as report_dir:
+            with override_settings(SCORE_RECOGNITION_REPORTS_DIR=report_dir):
+                for field, value in invalid_fields.items():
+                    with self.subTest(field=field):
+                        response = self.post_report(**{field: value})
+                        self.assertEqual(response.status_code, 400)
+                        self.assertEqual(
+                            list(Path(report_dir).glob("*/report.json")),
+                            [],
+                        )
+
+    def test_rejects_report_without_image(self):
+        with TemporaryDirectory() as report_dir:
+            with override_settings(SCORE_RECOGNITION_REPORTS_DIR=report_dir):
+                response = self.post_report(include_image=False)
+
+            self.assertEqual(response.status_code, 400)
 
     @patch("scores.image_recognition._call_roboflow_models")
     def test_rejects_non_image_upload_before_recognition(self, infer):
@@ -179,19 +372,35 @@ class ScoreImageRecognitionTests(TestCase):
         self.assertEqual(response.json()["code"], "SCORE_IMAGE_TOO_LARGE")
         infer.assert_not_called()
 
-    @patch("scores.views.recognize_score_image", return_value="not ABC")
+    @patch(
+        "scores.views.recognize_score_image",
+        return_value=ScoreImageRecognitionResult(
+            abc="not ABC",
+            request_id=REQUEST_ID,
+            model_output=MODEL_OUTPUT,
+        ),
+    )
     def test_rejects_output_that_is_not_a_valid_abc_document(self, recognize):
         response = self.post_image()
 
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["code"], "IMAGE_NOT_RECOGNIZED")
+        recognize.assert_called_once()
 
-    @patch("scores.views.recognize_score_image", return_value=f"{ABC_SCORE}\n{'x' * 1000}")
+    @patch(
+        "scores.views.recognize_score_image",
+        return_value=ScoreImageRecognitionResult(
+            abc=f"{ABC_SCORE}\n{'x' * 1000}",
+            request_id=REQUEST_ID,
+            model_output=MODEL_OUTPUT,
+        ),
+    )
     def test_rejects_recognition_output_over_editor_limit(self, recognize):
         response = self.post_image()
 
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["code"], "IMAGE_NOT_RECOGNIZED")
+        recognize.assert_called_once()
 
     @override_settings(
         ROBOFLOW_API_KEY="",

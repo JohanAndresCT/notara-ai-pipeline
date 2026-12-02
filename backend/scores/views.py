@@ -23,6 +23,11 @@ from .image_recognition import (
     recognize_score_image,
 )
 from .models import Comment, Like, Reaction, Score
+from .recognition_reports import (
+    InvalidRecognitionReport,
+    RecognitionReportStorageError,
+    save_recognition_report,
+)
 
 VOICE_COMMENT_MESSAGES = {
     "AUDIO_TOO_LARGE": "La grabación es demasiado grande (máximo 2 MB).",
@@ -240,7 +245,7 @@ def score_image_recognition_view(request):
             400,
         )
     try:
-        abc = recognize_score_image(upload)
+        recognition = recognize_score_image(upload)
     except ScoreImageTooLarge:
         return error_response(
             "SCORE_IMAGE_TOO_LARGE",
@@ -266,13 +271,87 @@ def score_image_recognition_view(request):
             422,
         )
 
+    abc = recognition.abc
     if len(abc) > 1000 or _abc_validation_error(abc):
         return error_response(
             "IMAGE_NOT_RECOGNIZED",
             "La imagen no produjo una partitura ABC válida. Prueba con una foto más clara.",
             422,
         )
-    return JsonResponse({"abc": abc})
+    return JsonResponse(
+        {
+            "abc": abc,
+            "request_id": recognition.request_id,
+            "model_output": recognition.model_output,
+        }
+    )
+
+
+@require_http_methods(["POST"])
+def score_recognition_report_view(request):
+    if not request.user.is_authenticated:
+        return error_response(
+            "AUTHENTICATION_REQUIRED",
+            "Se requiere una sesión autenticada.",
+            401,
+        )
+
+    try:
+        image_upload = request.FILES.get("image")
+        if image_upload is None:
+            return error_response(
+                "SCORE_RECOGNITION_REPORT_INVALID",
+                "El reporte debe incluir la imagen original.",
+                400,
+            )
+        report_id = save_recognition_report(
+            image_upload=image_upload,
+            model_output_json=request.POST.get("model_output", ""),
+            request_id=request.POST.get("request_id", ""),
+            recognized_abc=request.POST.get("recognized_abc", ""),
+            corrected_content=request.POST.get("corrected_content", ""),
+            corrected_format=request.POST.get("corrected_format", ""),
+            comment=request.POST.get("comment", ""),
+        )
+    except (RequestDataTooBig, MultiPartParserError):
+        return error_response(
+            "SCORE_RECOGNITION_REPORT_INVALID",
+            "El reporte supera el tamaño permitido o no es válido.",
+            413,
+        )
+    except ScoreImageTooLarge:
+        return error_response(
+            "SCORE_IMAGE_TOO_LARGE",
+            "La imagen no puede superar los 4 MB.",
+            413,
+        )
+    except InvalidScoreImage:
+        return error_response(
+            "SCORE_IMAGE_INVALID",
+            "La imagen del reporte no es válida. Usa un archivo JPG, PNG o WebP.",
+            400,
+        )
+    except InvalidRecognitionReport as exc:
+        return error_response(
+            "SCORE_RECOGNITION_REPORT_INVALID",
+            str(exc),
+            400,
+        )
+    except RecognitionReportStorageError:
+        return error_response(
+            "SCORE_RECOGNITION_REPORT_UNAVAILABLE",
+            "No se pudo guardar el reporte en este servidor. Inténtalo de nuevo más tarde.",
+            500,
+        )
+
+    return JsonResponse(
+        {
+            "report_id": report_id,
+            "status": "pending_manual_review",
+            "message": "El reporte se guardó localmente y no se envió a ningún modelo.",
+        },
+        status=201,
+    )
 
 
 @require_http_methods(["GET", "PATCH", "DELETE"])

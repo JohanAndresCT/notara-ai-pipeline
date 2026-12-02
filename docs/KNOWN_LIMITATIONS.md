@@ -8,6 +8,7 @@ Este documento separa el alcance MVP 2 canónico, funcionalidades implementadas 
 |---|---|
 | OMR / reconocimiento de partituras desde imágenes | Excluido del baseline canónico; US-022 tiene interfaz, adaptador backend y conversor experimental. La tonalidad/armadura, alteraciones y polifonía no están implementadas; el compás solo se lee si llega una detección compatible |
 | Subir imágenes a una partitura | Excluido del baseline canónico; la interfaz US-022 permite carga/cámara y envía la imagen a Roboflow solo tras confirmación |
+| Reportes de errores de reconocimiento | US-023 solicitado por el responsable; se almacena el paquete localmente solo tras envío explícito. No se envía al modelo ni se entrena automáticamente; P02–P05 aún no están reconciliados |
 | Roles diferenciados, recuperación de cuenta | No implementados |
 | Edición de comentarios | No implementada; la eliminación por el autor se conserva según DEC-211 |
 | Renderizado gráfico de la notación | No implementado; el contenido de partitura sigue mostrándose como texto |

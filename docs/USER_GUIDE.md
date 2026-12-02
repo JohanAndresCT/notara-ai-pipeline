@@ -27,6 +27,8 @@ Flujos disponibles según las pantallas actuales de `frontend/src`. La interfaz 
 4. Revisa la imagen y pulsa **Confirmar y procesar** (o **Cancelar**). Al confirmar, la imagen se envía a Roboflow; si la conversión está configurada y las detecciones son suficientes, se inserta una propuesta ABC editable. Revísala y corrige notas, tonalidad, compás y duración antes de publicar.
 5. En formato ABC, el contenido debe incluir los campos `X:`, `T:`, `M:`, `L:`, `K:` y al menos una línea musical; si falta algo, se muestra un error.
 
+Después de una conversión exitosa aparece **Reportar un problema** junto a las acciones para publicar o guardar. Opcionalmente describe el error y guarda el paquete de revisión en el almacenamiento privado de esta instalación. El paquete incluye la imagen, el JSON de reconocimiento, el ABC original y el contenido actual; no se envía a Roboflow ni a otro modelo.
+
 ## 5. Ver el detalle (`/scores/<id>`)
 
 - El contenido se muestra tal cual, sin renderizar notación.

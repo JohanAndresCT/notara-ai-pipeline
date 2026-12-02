@@ -145,6 +145,10 @@ ROBOFLOW_STAVES_MODEL_ID = os.getenv(
 ROBOFLOW_DEBUG_JSON_DIR = _project_path(
     os.getenv("ROBOFLOW_DEBUG_JSON_DIR", "").strip()
 )
+SCORE_RECOGNITION_REPORTS_DIR = _project_path(
+    os.getenv("SCORE_RECOGNITION_REPORTS_DIR", "").strip(),
+    BASE_DIR.parent / "var" / "score-recognition-reports",
+)
 if STT_DAILY_LIMIT < 1:
     raise ValueError("STT_DAILY_LIMIT must be a positive integer.")
 if AUDIO_MAX_BYTES < 1 or AUDIO_MAX_SECONDS < 1:

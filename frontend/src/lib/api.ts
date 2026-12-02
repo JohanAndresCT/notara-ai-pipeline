@@ -49,6 +49,20 @@ export type ScoreComment = {
   created_at: string;
 };
 
+export type ScoreImageRecognitionResult = {
+  abc: string;
+  requestId: string;
+  modelOutput: Record<string, unknown>;
+  warning?: string;
+};
+
+export type ScoreRecognitionReportContext = {
+  image: File;
+  requestId: string;
+  modelOutput: Record<string, unknown>;
+  recognizedAbc: string;
+};
+
 type ApiError = {
   message?: string;
   errors?: Record<string, string[]>;
@@ -441,7 +455,7 @@ export async function publishScore(values: {
   return body.score;
 }
 
-export async function convertScoreImage(image: File): Promise<{ abc: string; warning?: string }> {
+export async function convertScoreImage(image: File): Promise<ScoreImageRecognitionResult> {
   const csrfToken = await getCsrfToken();
   const formData = new FormData();
   formData.append("image", image);
@@ -457,11 +471,63 @@ export async function convertScoreImage(image: File): Promise<{ abc: string; war
     throw new Error("No se pudo conectar para procesar la imagen. Inténtalo de nuevo.");
   }
   if (!response.ok) return parseApiError(response, "No se pudo convertir la imagen de la partitura.");
-  const body = (await response.json()) as { abc?: string; warning?: string };
+  const body = (await response.json()) as {
+    abc?: string;
+    request_id?: string;
+    model_output?: Record<string, unknown>;
+    warning?: string;
+  };
   if (typeof body.abc !== "string" || !body.abc.trim()) {
     throw new Error("La respuesta de conversión no contiene una partitura ABC.");
   }
-  return { abc: body.abc, warning: body.warning };
+  if (
+    typeof body.request_id !== "string" ||
+    !body.model_output ||
+    typeof body.model_output !== "object" ||
+    Array.isArray(body.model_output)
+  ) {
+    throw new Error("La respuesta de conversión no incluye los datos para reportar un problema.");
+  }
+  return {
+    abc: body.abc,
+    requestId: body.request_id,
+    modelOutput: body.model_output,
+    warning: body.warning,
+  };
+}
+
+export async function submitScoreRecognitionReport(report: {
+  context: ScoreRecognitionReportContext;
+  correctedContent: string;
+  correctedFormat: PublishedScore["format"];
+  comment: string;
+}): Promise<string> {
+  const csrfToken = await getCsrfToken();
+  const formData = new FormData();
+  formData.append("image", report.context.image);
+  formData.append("request_id", report.context.requestId);
+  formData.append("model_output", JSON.stringify(report.context.modelOutput));
+  formData.append("recognized_abc", report.context.recognizedAbc);
+  formData.append("corrected_content", report.correctedContent);
+  formData.append("corrected_format", report.correctedFormat);
+  formData.append("comment", report.comment);
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/scores/recognition-reports/", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": csrfToken },
+      body: formData,
+    });
+  } catch {
+    throw new Error("No se pudo conectar para guardar el reporte. Inténtalo de nuevo.");
+  }
+  if (!response.ok) return parseApiError(response, "No se pudo guardar el reporte.");
+  const body = (await response.json()) as { report_id?: string };
+  if (typeof body.report_id !== "string" || !body.report_id) {
+    throw new Error("La respuesta del reporte está incompleta.");
+  }
+  return body.report_id;
 }
 
 // HU11 — dictation (POST /api/v1/audio/stt/, see docs/API_STT_HU11.md).

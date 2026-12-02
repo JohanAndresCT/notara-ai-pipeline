@@ -37,14 +37,17 @@ Objeto `user`: `id`, `username`, `name`, `email`, `description`, `main_instrumen
 |---|---|---|
 | GET | `/api/v1/scores/` | Feed paginado (10 por página), más reciente primero. Parámetros: `page`, `instrument` (sin distinguir mayúsculas), `mine=1`. Responde `scores`, `page`, `page_size`, `total_count`, `total_pages`, `total_scores`, `has_next`, `has_previous`. `page` inválido → 400 |
 | POST | `/api/v1/scores/` | Crea. Requiere `title`, `instrument`, `description`, `format` (`ABC` o `TEXT`), `content` (no vacío, ≤1000). 201 `{"score": {...}}`; 400 con `errors` |
-| POST | `/api/v1/scores/recognize-image/` | Multipart `image` JPG/PNG/WebP (≤4 MiB). Envía la imagen a Roboflow solo si está configurado; responde `{"abc": "..."}` editable. Errores tipados: 400, 401, 413, 422, 503 |
+| POST | `/api/v1/scores/recognize-image/` | Multipart `image` JPG/PNG/WebP (≤4 MiB). Envía la imagen a Roboflow solo si está configurado; responde `abc`, `request_id` y `model_output` sanitizado para revisión. Errores tipados: 400, 401, 413, 422, 503 |
+| POST | `/api/v1/scores/recognition-reports/` | Multipart autenticado: `image`, `model_output` (JSON ≤2 MiB), `request_id`, `recognized_abc`, `corrected_content`, `corrected_format` (`ABC`/`TEXT`) y `comment` opcional (≤1.000 caracteres). Guarda un paquete privado para revisión manual; no llama a Roboflow ni a otro modelo. |
 | GET | `/api/v1/scores/<id>/` | Detalle; 404 si no existe |
 | PATCH | `/api/v1/scores/<id>/` | Edita (solo el propietario; 403 si no). Mismas validaciones |
 | DELETE | `/api/v1/scores/<id>/` | Elimina (solo propietario). 204 sin cuerpo |
 
 Para `format = ABC` el contenido debe tener los campos `X:`, `T:`, `M:`, `L:`, `K:` y al menos una línea musical.
 
-El endpoint de imagen envía la misma imagen a los modelos Roboflow configurados en Django (`ROBOFLOW_NOTES_MODEL_ID` y `ROBOFLOW_STAVES_MODEL_ID`), combina sus detecciones y elimina las detecciones `time-signature-*` fuera del primer 15 % del ancho del pentagrama asociado. OpenCV estima pitch y duración desde la cabeza y los trazos de cada detección `music-note`; el resultado sigue siendo experimental y requiere revisión manual. El archivo no se almacena en Notara. Ver [SETUP.md](./SETUP.md#reconocimiento-de-partituras-us-022) para la configuración y las limitaciones.
+El endpoint de imagen envía la misma imagen a los modelos Roboflow configurados en Django (`ROBOFLOW_NOTES_MODEL_ID` y `ROBOFLOW_STAVES_MODEL_ID`), combina sus detecciones y elimina las detecciones `time-signature-*` fuera del primer 15 % del ancho del pentagrama asociado. OpenCV estima pitch y duración desde la cabeza y los trazos de cada detección `music-note`; el resultado sigue siendo experimental y requiere revisión manual. La conversión no almacena la imagen; solo una elección explícita de **Reportar un problema** la conserva en el paquete privado descrito abajo. Ver [SETUP.md](./SETUP.md#reconocimiento-de-partituras-us-022) para la configuración y las limitaciones.
+
+El botón **Reportar un problema** aparece después de una conversión de imagen exitosa. Solo al enviarlo, el backend guarda la imagen, las respuestas JSON sanitizadas, el ABC generado, el contenido actual y el comentario en `SCORE_RECOGNITION_REPORTS_DIR`. No se envía el reporte al modelo y no hay un endpoint para descargarlo desde la web. El paquete se marca pendiente de revisión y no es elegible automáticamente para entrenamiento. Ver [SCORE_RECOGNITION_REPORTS.md](./SCORE_RECOGNITION_REPORTS.md).
 
 Objeto `score`: `id`, `title`, `instrument`, `description`, `format`, `content`, `author`, `author_id`, `created_at`, `reaction_count`, `user_reacted`, `like_count`, `is_liked`, `comment_count`, `is_owner`.
 
