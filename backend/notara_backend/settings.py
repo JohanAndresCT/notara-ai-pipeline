@@ -199,6 +199,15 @@ TUTOR_SESSION_SECONDS = int(os.getenv("TUTOR_SESSION_SECONDS", "120"))
 TUTOR_DAILY_SESSIONS = int(os.getenv("TUTOR_DAILY_SESSIONS", "5"))
 TUTOR_DAILY_QUESTIONS = int(os.getenv("TUTOR_DAILY_QUESTIONS", "20"))
 DICTATION_AI_ENABLED = os.getenv("DICTATION_AI_ENABLED", "true").strip().lower() in {"1", "true", "yes"} and bool(GEMINI_API_KEY)
+# HU27: Poppler path for PDF→JPEG conversion on Windows
+POPPLER_PATH = os.getenv("POPPLER_PATH", "").strip() or None
+
+# HU30: Roboflow hosted OMR inference (symbol detection) + Active Learning uploads.
+ROBOFLOW_MODEL_ID = os.getenv("ROBOFLOW_MODEL_ID", "").strip()
+ROBOFLOW_WORKSPACE = os.getenv("ROBOFLOW_WORKSPACE", "").strip()
+ROBOFLOW_WORKFLOW_ID = os.getenv("ROBOFLOW_WORKFLOW_ID", "").strip()
+ROBOFLOW_TIMEOUT_SECONDS = int(os.getenv("ROBOFLOW_TIMEOUT_SECONDS", "30"))
+ROBOFLOW_ACTIVE_LEARNING_URL = os.getenv("ROBOFLOW_ACTIVE_LEARNING_URL", "").strip()
 CSRF_FAILURE_VIEW = "voice.csrf.csrf_failure"
 STORAGES = {
     "default": {

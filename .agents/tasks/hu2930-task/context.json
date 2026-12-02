@@ -1,0 +1,28 @@
+{
+  "project_type": "Django 5.2 REST backend (app `scores`, app `accounts`, app `voice`) + React 19 / TypeScript / Vite frontend",
+  "language": "Python 3.14 (backend), TypeScript (frontend)",
+  "build_system": "plain pip + requirements.txt on backend; Vite 8 + pnpm/npm on frontend (run from frontend/)",
+  "test_framework": "Django TestCase via `python manage.py test scores`; frontend type-check via `npx tsc --noEmit`",
+  "build_command": "cd backend && python manage.py check",
+  "test_command": "cd backend && python manage.py test scores",
+  "verification_instructions": "1) cd backend && python manage.py test scores (all pass, including new tests_preprocessing and tests_omr). 2) cd frontend && npx tsc --noEmit (0 errors). Both must be green before any commit.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Do NOT restart or bind the Vite dev server. OpenCV 5.0.0 and numpy 2.5.4 are ALREADY importable in the local Python 3.14 (verified), so do not run pip install; just record pins in requirements.txt (use >= not ==, see FEAT-001 decision). Database for tests: Django test runner creates a test DB from DJANGO_DB_ENGINE (default postgresql; set DJANGO_DB_ENGINE=sqlite for local run if postgres is not up — existing tests run this way). Paths on this machine contain spaces: always quote.",
+  "contribution_requirements": "Never modify validate_file, INSTRUMENT_MAP, or existing HU27/HU28 behavior. Export frontend components as default exports. Strings with apostrophes use double quotes. New URL routes for /api/v1/ only. UI copy in Spanish exactly as specified. Commit locally on the current branch, never push.",
+  "key_patterns": "Backend AI-service views: @require_http_methods(['POST']), manual auth check `if not request.user.is_authenticated: return error_response('AUTHENTICATION_REQUIRED', 'Se requiere una sesión autenticada.', 401)`, then request.FILES.get('file'), RequestDataTooBig/MultiPartParserError -> 400, validate_file -> ValueError codes mapped to 400, service RuntimeError -> 503 via voice.errors.error_response (JSON shape {code, message, errors}). Frontend API helpers: getCsrfToken() then fetch with X-CSRFToken header, credentials 'include'; on any failure return a null-shaped result (pattern of recognizeInstrument returning NULL_METADATA). Editor pages: input-tools group holds DictationPanel + AbcFileLoader; a new sibling component follows AbcFileLoader's structure (hidden sr-only file input + button + feedback <p>). Tests: Client(enforce_csrf_checks=True), User.objects.create_user(email=..., name=..., password=...), force_login, csrf token from /api/v1/csrf/, mock module attribute e.g. patch('scores.views.call_gemini_vision').",
+  "relevant_files": [
+    "backend/scores/instrument_recognition.py (pattern: validate_file, error handling; DO NOT MODIFY)",
+    "backend/scores/views.py (add omr_view)",
+    "backend/notara_backend/urls.py (register /api/v1/scores/omr/ before <int:score_id>)",
+    "backend/notara_backend/settings.py (add ROBOFLOW_* keys)",
+    "backend/requirements.txt (add opencv-python-headless, numpy)",
+    "backend/scores/tests_recognize_instrument.py (test patterns to copy)",
+    "backend/voice/errors.py (error_response helper)",
+    "frontend/src/lib/api.ts (add OmrResult + scanScore)",
+    "frontend/src/AbcFileLoader.tsx (component pattern for the scanner button)",
+    "frontend/src/InstrumentRecognizer.tsx (file-type/size validation pattern)",
+    "frontend/src/ScoreCreatePage.tsx (wire scanner, state, publish disable)",
+    "frontend/src/ScoreEditPage.tsx (wire scanner, state, save disable)"
+  ],
+  "directory_structure": "backend/ Django project (notara_backend/ config, scores/ + accounts/ + voice/ apps, requirements.txt at backend/). frontend/ Vite app (src/ pages, src/lib/api.ts single API module, index.css Tailwind v4). prompts/06_implementation holds the HU29 and HU30 spec .md files (authoritative). .env.example at repo root; settings.py loads it via dotenv. Tests live inside each app as tests_*.py, discovered by `manage.py test scores`."
+}

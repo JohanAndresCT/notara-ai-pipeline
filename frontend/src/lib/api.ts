@@ -695,3 +695,106 @@ export async function askTutor(scoreId: number, question: string) {
   const result = await tutorRequest<{ answer: string }>(`/api/v1/scores/${scoreId}/tutor/ask/`, { question });
   return result.answer;
 }
+
+// HU27 / HU28 — instrument recognition and metadata extraction from score image or PDF.
+export interface ScoreMetadata {
+  instrument: string | null;
+  title: string | null;
+  composer: string | null;
+  time_signature: string | null;
+  clef: string | null;
+  tempo: string | null;
+}
+
+const NULL_METADATA: ScoreMetadata = {
+  instrument: null, title: null, composer: null,
+  time_signature: null, clef: null, tempo: null,
+};
+
+export async function recognizeInstrument(file: File): Promise<ScoreMetadata> {
+  let csrfToken: string;
+  try {
+    csrfToken = await getCsrfToken();
+  } catch {
+    return NULL_METADATA;
+  }
+  const body = new FormData();
+  body.append("file", file);
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/scores/recognize-instrument/", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": csrfToken },
+      body,
+    });
+  } catch {
+    return NULL_METADATA;
+  }
+  if (!response.ok) return NULL_METADATA;
+  const payload = (await response.json().catch(() => ({}))) as Partial<ScoreMetadata>;
+  return {
+    instrument:     payload.instrument     ?? null,
+    title:          payload.title          ?? null,
+    composer:       payload.composer       ?? null,
+    time_signature: payload.time_signature ?? null,
+    clef:           payload.clef           ?? null,
+    tempo:          payload.tempo          ?? null,
+  };
+}
+
+// HU30 — OMR scan: image/PDF of a score to ABC notation (FEAT-003).
+export interface FailedRegion {
+  measure: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  confidence: number;
+}
+
+export interface OmrResult {
+  abc: string | null;
+  failed_measures: number[];
+  confidence_map: Record<number, number>;
+  failed_regions: FailedRegion[];
+}
+
+/** Distinguishes "service down / request failed" from "no symbols recognized". */
+export class OmrServiceError extends Error {
+  constructor(message = "El reconocimiento no está disponible en este momento.") {
+    super(message);
+    this.name = "OmrServiceError";
+  }
+}
+
+export async function scanScore(file: File): Promise<OmrResult> {
+  let csrfToken: string;
+  try {
+    csrfToken = await getCsrfToken();
+  } catch {
+    throw new OmrServiceError();
+  }
+  const body = new FormData();
+  body.append("file", file);
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/scores/omr/", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": csrfToken },
+      body,
+    });
+  } catch {
+    throw new OmrServiceError();
+  }
+  if (!response.ok) throw new OmrServiceError();
+  const payload = (await response.json().catch(() => ({}))) as Partial<OmrResult>;
+  return {
+    abc: payload.abc ?? null,
+    failed_measures: Array.isArray(payload.failed_measures) ? payload.failed_measures : [],
+    confidence_map: payload.confidence_map ?? {},
+    failed_regions: Array.isArray(payload.failed_regions) ? payload.failed_regions : [],
+  };
+}
+

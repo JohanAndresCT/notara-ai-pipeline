@@ -22,10 +22,13 @@ Flujos disponibles según las pantallas actuales de `frontend/src`. La interfaz 
 ## 4. Publicar una partitura (`/scores/new`)
 
 1. Indica **título**, **instrumento** y **descripción**.
+   - Opcional (HU27/HU28): en **Identificar instrumento desde partitura** sube una imagen o PDF; Gemini Vision propone el instrumento y, si el campo está vacío, el título. También muestra compás, clave y tempo detectados.
 2. Elige el formato: **ABC** o **texto**.
 3. Escribe el contenido (máximo 1000 caracteres), o usa **Subir imagen de partitura** para seleccionar una imagen o **Tomar foto** para usar la cámara.
 4. Revisa la imagen y pulsa **Confirmar y procesar** (o **Cancelar**). Al confirmar, la imagen se envía a Roboflow; si la conversión está configurada y las detecciones son suficientes, se inserta una propuesta ABC editable. Revísala y corrige notas, tonalidad, compás y duración antes de publicar.
 5. En formato ABC, el contenido debe incluir los campos `X:`, `T:`, `M:`, `L:`, `K:` y al menos una línea musical; si falta algo, se muestra un error.
+
+El contenido insertado desde una imagen se marca como **Generado por IA** hasta que lo edites.
 
 Después de una conversión exitosa aparece **Reportar un problema** junto a las acciones para publicar o guardar. Opcionalmente describe el error y guarda el paquete de revisión en el almacenamiento privado de esta instalación. El paquete incluye la imagen, el JSON de reconocimiento, el ABC original y el contenido actual; no se envía a Roboflow ni a otro modelo.
 

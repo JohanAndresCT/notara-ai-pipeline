@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import AbcFileLoader from "./AbcFileLoader";
 import DictationPanel from "./DictationPanel";
+import InstrumentRecognizer from "./InstrumentRecognizer";
 import ScoreImageImporter from "./ScoreImageImporter";
 import ScoreRecognitionReport from "./ScoreRecognitionReport";
 import {
@@ -33,6 +34,8 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [imageReport, setImageReport] = useState<ScoreRecognitionReportContext | null>(null);
+  const [recognizing, setRecognizing] = useState(false);
+  const [aiGenerated, setAiGenerated] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -52,6 +55,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
 
   function insertAbc(text: string) {
     setValues((current) => ({ ...current, content: text, format: "ABC" }));
+    setAiGenerated(false);
     setErrors((current) => {
       if (!current.content) return current;
       const next = { ...current };
@@ -59,6 +63,12 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
       return next;
     });
     window.setTimeout(() => contentRef.current?.focus(), 0);
+  }
+
+  // AC-118: only image-recognized content marks the field as AI-generated; typing clears the mark.
+  function handleImageLoad(abc: string) {
+    insertAbc(abc);
+    setAiGenerated(true);
   }
 
   function handleDictation(result: DictationResult) {
@@ -114,6 +124,20 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
             <div className={`field ${errors.title ? "has-error" : ""}`}><label htmlFor="edit-title">Título <b>*</b></label><div className="input-wrap"><input id="edit-title" value={values.title} onChange={(event) => setValues({ ...values, title: event.target.value })} required /></div>{errors.title?.length ? <span className="field-error">{errors.title[0]}</span> : null}</div>
             <div className={`field ${errors.instrument ? "has-error" : ""}`}><label htmlFor="edit-instrument">Instrumento <b>*</b></label><div className="input-wrap"><select id="edit-instrument" value={values.instrument} onChange={(event) => setValues({ ...values, instrument: event.target.value })} required>{(instrumentOptions as readonly string[]).includes(values.instrument) ? null : <option value={values.instrument}>{values.instrument}</option>}{instrumentOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>{errors.instrument?.length ? <span className="field-error">{errors.instrument[0]}</span> : null}</div>
           </div>
+          <InstrumentRecognizer
+            onInstrument={(instrument) => setValues((v) => ({ ...v, instrument }))}
+            onMetadataChange={(meta) => {
+              setValues((v) => ({
+                ...v,
+                ...(meta.instrument !== null ? { instrument: meta.instrument } : {}),
+                // Apply title only when the field is currently empty (AC-103).
+                ...(meta.title !== null && !v.title.trim() ? { title: meta.title } : {}),
+                // composer, time_signature, clef, tempo: no form fields — skipped (Q-033/Q-034).
+              }));
+            }}
+            onLoadingChange={setRecognizing}
+            disabled={saving}
+          />
           <div className={`field ${errors.description ? "has-error" : ""}`}><label htmlFor="edit-description">Descripción <b>*</b></label><div className="input-wrap"><input id="edit-description" value={values.description} onChange={(event) => setValues({ ...values, description: event.target.value })} required /></div>{errors.description?.length ? <span className="field-error">{errors.description[0]}</span> : null}</div>
           <div className="format-picker">
             <label>Formato de partitura <b>*</b></label>
@@ -128,7 +152,7 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
             <ScoreImageImporter
               hasContent={Boolean(values.content.trim())}
               onConvert={convertScoreImage}
-              onLoad={insertAbc}
+              onLoad={handleImageLoad}
               onRecognition={(image, result) =>
                 setImageReport({
                   image,
@@ -139,16 +163,16 @@ export default function ScoreEditPage({ scoreId }: { scoreId: number }) {
               }
             />
           </div>
-          <div className={`field content-field ${errors.content ? "has-error" : ""}`}>
+          <div className={`field content-field ${errors.content ? "has-error" : ""} ${aiGenerated ? "ai-generated" : ""}`}>
             <label htmlFor="edit-content">Tu partitura <b>*</b></label>
-            <textarea ref={contentRef} id="edit-content" maxLength={MAX_CONTENT} required rows={8} value={values.content} onChange={(event) => setValues({ ...values, content: event.target.value })} aria-invalid={Boolean(errors.content)} aria-describedby={errors.content?.length ? "edit-content-error" : undefined} />
+            <textarea ref={contentRef} id="edit-content" maxLength={MAX_CONTENT} required rows={8} value={values.content} onChange={(event) => { setValues({ ...values, content: event.target.value }); setAiGenerated(false); }} aria-invalid={Boolean(errors.content)} aria-describedby={errors.content?.length ? "edit-content-error" : undefined} data-ai-generated={aiGenerated || undefined} />
             <div className="field-help"><span>Mantenla clara y fácil de leer.</span><strong>{values.content.length} / 1.000 · Máximo 1.000 caracteres</strong></div>
             {errors.content?.length ? <span className="field-error" id="edit-content-error">{errors.content[0]}</span> : null}
           </div>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
           <div className="form-actions">
             <a className="button secondary" href={`/scores/${scoreId}`}>Cancelar</a>
-            <button className="button primary" type="submit" disabled={saving}>
+            <button className="button primary" type="submit" disabled={saving || recognizing}>
               {saving ? "Guardando..." : <>Guardar cambios <Icon name="arrowRight" size={16} /></>}
             </button>
             <ScoreRecognitionReport
