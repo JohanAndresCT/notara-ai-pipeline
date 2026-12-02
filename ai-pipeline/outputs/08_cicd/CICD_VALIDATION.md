@@ -224,3 +224,18 @@ Revisar los logs del run #15 para explicar el E2E intermitente; configurar y ver
 | P08-VAL-304 Producción expone `/api/v1/scores/omr/` | `curl` 2026-12-02: `/api/health/` 200, `POST /api/v1/scores/omr/` **404** | `BLOCKED` — producción sigue en MVP 2 |
 
 Desbloqueo: conectar el repositorio (rama `pipeline/mvp2-p00-context`) al servicio Railway, aplicar los cambios y repetir P08-VAL-304.
+
+## Run — MVP 3 (Sprint 3), 2026-12-02 — rev. 2 (despliegue)
+
+- **Resultado:** `PASS_WITH_WARNINGS` (supera el `BLOCKED` de rev. 1)
+- Despliegue: `railway up --service notara` (CLI, sesión de la cuenta dueña del proyecto) desde la rama `pipeline/mvp2-p00-context` @ `47cfee6`; deployment `a9e8c191-b1e2-4181-9825-15da9873d283` → "Deploy complete".
+- Build: imagen con `libgl1`/`libglib2.0-0`/`poppler-utils` instalados; Whisper Base verificado por SHA-256; `collectstatic` OK.
+
+| Check | Evidencia (2026-12-02) | Resultado |
+|---|---|---|
+| P08-VAL-302 Imagen Docker MVP 3 | Build completo en Railway | PASS (`MANUAL_EXECUTED`) |
+| P08-VAL-303 Variables MVP 3 | `ROBOFLOW_MODEL_ID=music-score-detail/8` (corregido), timeout 15, reportes en `/data/...`, API key presente (valor no leído) | PASS |
+| P08-VAL-304 Producción expone endpoints MVP 3 | `/api/health/` 200; `POST /api/v1/scores/{omr,recognize-image,recognize-instrument,recognition-reports}/` sin sesión → 403 (antes 404) | PASS |
+| P08-VAL-305 Reconocimiento real en producción | No ejecutado (requiere sesión de usuario en producción) | `NOT_RUN` |
+
+Avisos: el servicio no tiene repo conectado (despliegue por CLI, sin el gate de CI); cuenta Railway en trial (~10 días); memoria de Whisper + OpenCV en 1 GB sin medir bajo carga.
