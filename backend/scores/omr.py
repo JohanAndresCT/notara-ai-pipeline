@@ -25,16 +25,48 @@ logger = logging.getLogger(__name__)
 
 LOW_CONF_THRESHOLD = 0.60
 
+# ---------------------------------------------------------------------------
+# Class mappings for model: music-score-detail/8 (s-workspace-epp7e)
+# Classes: Bass-clef, Bemol, Diez, Eighth-dot, Eighth-note, Eighth-rest,
+#          Full-note, Full-rest, Half-dot, Half-note, Half-rest, Natural,
+#          Quarter-dot, Quarter-note, Quarter-rest, Sixteenth-dot,
+#          Sixteenth-note, Treble-clef, bar-line (inferred)
+# ---------------------------------------------------------------------------
+
+DURATION_MAP = {
+    "Quarter-note":   "",
+    "Quarter-dot":    "3/2",
+    "Half-note":      "2",
+    "Half-dot":       "3",
+    "Full-note":      "4",
+    "Eighth-note":    "/2",
+    "Eighth-dot":     "3/4",
+    "Sixteenth-note": "/4",
+    "Sixteenth-dot":  "3/8",
+    "Quarter-rest":   "z",
+    "Half-rest":      "z2",
+    "Full-rest":      "z4",
+    "Eighth-rest":    "z/2",
+}
+
+TIME_SIG_MAP: dict[str, str] = {}  # model does not detect time signatures
+
+BARLINE_CLASSES = {"bar-line", "Bar-line", "barline", "Barline"}
+
+NOTE_CLASSES = {
+    "Quarter-note", "Quarter-dot", "Half-note", "Half-dot",
+    "Full-note", "Eighth-note", "Eighth-dot",
+    "Sixteenth-note", "Sixteenth-dot",
+}
+
+SKIP_CLASSES = {
+    "Treble-clef", "Bass-clef", "Bemol", "Diez", "Natural",
+}
+
 # Pitch map: staff line/space index → ABC note name (treble clef, C4 = index 0)
 PITCH_MAP = {
     0: "C", 1: "D", 2: "E", 3: "F", 4: "G", 5: "A", 6: "B",
     7: "c", 8: "d", 9: "e", 10: "f", 11: "g", 12: "a", 13: "b",
-}
-DURATION_MAP = {
-    "whole_note": "4", "half_note": "2", "quarter_note": "",
-    "eighth_note": "/2", "sixteenth_note": "/4",
-    "whole_rest": "z4", "half_rest": "z2",
-    "quarter_rest": "z", "eighth_rest": "z/2",
 }
 
 
@@ -67,18 +99,21 @@ def run_omr(image_bytes: bytes) -> dict:
 
 
 def _call_roboflow(image_bytes: bytes) -> list | None:
-    """POST image to Roboflow hosted inference. Returns predictions or None."""
-    if not settings.ROBOFLOW_MODEL_ID or not settings.ROBOFLOW_API_KEY:
+    """POST image to Roboflow hosted inference (direct model endpoint)."""
+    if not settings.ROBOFLOW_API_KEY or not settings.ROBOFLOW_MODEL_ID:
+        logger.error("Roboflow OMR: missing ROBOFLOW_API_KEY or ROBOFLOW_MODEL_ID")
         return None
+
     b64 = base64.b64encode(image_bytes).decode("ascii")
-    url = (
-        f"https://detect.roboflow.com/{settings.ROBOFLOW_MODEL_ID}"
-        f"?api_key={settings.ROBOFLOW_API_KEY}"
-    )
+    url = f"https://serverless.roboflow.com/{settings.ROBOFLOW_MODEL_ID}"
+
     req = urllib.request.Request(
         url,
         data=b64.encode(),
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Authorization": f"Bearer {settings.ROBOFLOW_API_KEY}",
+        },
         method="POST",
     )
     try:
@@ -86,18 +121,24 @@ def _call_roboflow(image_bytes: bytes) -> list | None:
             req, timeout=settings.ROBOFLOW_TIMEOUT_SECONDS
         ) as resp:
             payload = json.load(resp)
-        return payload.get("predictions", [])
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as exc:
+        predictions = payload.get("predictions", [])
+        print("ROBOFLOW PREDICTIONS:", len(predictions), [p.get("class") for p in predictions[:5]])
+        return predictions
+    except urllib.error.HTTPError as exc:
+        body_text = exc.read().decode("utf-8", errors="replace")
+        logger.error("Roboflow OMR error: %s — %s", exc, body_text)
+        return None
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
         logger.error("Roboflow OMR error: %s", exc)
         return None
 
 
 def _group_into_measures(predictions: list) -> list[list]:
-    """Group predictions into measures using barline x-positions."""
+    """Group predictions into measures using bar_line x-positions."""
     if not predictions:
         return [[]]
     barlines = sorted(
-        (p for p in predictions if p.get("class") == "barline"),
+        (p for p in predictions if p.get("class") in BARLINE_CLASSES),
         key=lambda p: p["x"],
     )
     boundaries = [0] + [b["x"] for b in barlines] + [float("inf")]
@@ -106,7 +147,7 @@ def _group_into_measures(predictions: list) -> list[list]:
         left, right = boundaries[i], boundaries[i + 1]
         measure = [
             p for p in predictions
-            if p.get("class") != "barline" and left <= p["x"] < right
+            if p.get("class") not in BARLINE_CLASSES and left <= p["x"] < right
         ]
         measures.append(sorted(measure, key=lambda p: p["x"]))
     return measures or [[]]
@@ -128,12 +169,13 @@ def _find_failed_measures(measures: list[list]) -> list[int]:
 
 def _assemble_abc(measures: list[list], all_predictions: list) -> str | None:
     """Assemble simple monophonic ABC notation from detected symbols."""
-    time_sigs = [p for p in all_predictions if p.get("class") == "time_signature"]
+    # Detect time signature from dedicated classes
     meter = "4/4"
-    if time_sigs:
-        label = str(time_sigs[0].get("class_label") or "")
-        if "/" in label:
-            meter = label
+    for p in all_predictions:
+        mapped = TIME_SIG_MAP.get(p.get("class", ""))
+        if mapped:
+            meter = mapped
+            break
 
     lines = [
         "X:1",
@@ -147,6 +189,8 @@ def _assemble_abc(measures: list[list], all_predictions: list) -> str | None:
         notes = []
         for p in measure:
             cls = p.get("class", "")
+            if cls in SKIP_CLASSES:
+                continue
             duration = DURATION_MAP.get(cls)
             if duration is None:
                 continue

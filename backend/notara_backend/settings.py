@@ -185,7 +185,9 @@ POPPLER_PATH = os.getenv("POPPLER_PATH", "").strip() or None
 # HU30: Roboflow hosted OMR inference (symbol detection) + Active Learning uploads.
 ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY", "").strip()
 ROBOFLOW_MODEL_ID = os.getenv("ROBOFLOW_MODEL_ID", "").strip()
-ROBOFLOW_TIMEOUT_SECONDS = int(os.getenv("ROBOFLOW_TIMEOUT_SECONDS", "15"))
+ROBOFLOW_WORKSPACE = os.getenv("ROBOFLOW_WORKSPACE", "").strip()
+ROBOFLOW_WORKFLOW_ID = os.getenv("ROBOFLOW_WORKFLOW_ID", "").strip()
+ROBOFLOW_TIMEOUT_SECONDS = int(os.getenv("ROBOFLOW_TIMEOUT_SECONDS", "30"))
 ROBOFLOW_ACTIVE_LEARNING_URL = os.getenv("ROBOFLOW_ACTIVE_LEARNING_URL", "").strip()
 CSRF_FAILURE_VIEW = "voice.csrf.csrf_failure"
 STORAGES = {
