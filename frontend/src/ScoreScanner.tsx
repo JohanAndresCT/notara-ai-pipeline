@@ -89,6 +89,7 @@ export default function ScoreScanner({ hasContent, onResult, onLoadingChange, di
     try {
       const result: OmrResult = await scanScore(file);
       if (result.abc === null) {
+        setScannedImageUrl((url) => { if (url) URL.revokeObjectURL(url); return null; });
         setFeedback({
           kind: "error",
           text: "No se pudieron reconocer los símbolos musicales. Intenta con una imagen más clara.",
@@ -96,6 +97,7 @@ export default function ScoreScanner({ hasContent, onResult, onLoadingChange, di
         return;
       }
       if (result.abc.length > 1000) {
+        setScannedImageUrl((url) => { if (url) URL.revokeObjectURL(url); return null; });
         setFeedback({
           kind: "error",
           text: "El ABC generado supera los 1.000 caracteres. Usa una imagen con menos compases o recorta la partitura.",

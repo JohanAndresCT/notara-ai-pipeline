@@ -165,7 +165,7 @@ def _call_roboflow(image_bytes: bytes) -> tuple[list, int, int] | None:
         img_meta = payload.get("image", {})
         image_width = img_meta.get("width", 0)
         image_height = img_meta.get("height", 0)
-        print("ROBOFLOW PREDICTIONS:", len(predictions), [p.get("class") for p in predictions[:5]])
+        logger.debug("Roboflow predictions: %d, classes: %s", len(predictions), [p.get("class") for p in predictions[:5]])
         return predictions, image_width, image_height
     except urllib.error.HTTPError as exc:
         body_text = exc.read().decode("utf-8", errors="replace")

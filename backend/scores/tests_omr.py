@@ -28,11 +28,11 @@ def _note(cls: str, x: float, confidence: float, y: float = 20.0) -> dict:
 def _detections(conf2: float = 0.9) -> list:
     """Two measures of noteheads split by a barline at x=250."""
     return [
-        _note("quarter_note", 100, 0.9),
-        _note("quarter_note", 200, 0.9),
-        {"class": "barline", "x": 250, "y": 30, "width": 5, "height": 60, "confidence": 1.0},
-        _note("quarter_note", 300, conf2),
-        _note("quarter_note", 400, 0.9),
+        _note("Quarter-note", 100, 0.9),
+        _note("Quarter-note", 200, 0.9),
+        {"class": "bar-line", "x": 250, "y": 30, "width": 5, "height": 60, "confidence": 1.0},
+        _note("Quarter-note", 300, conf2),
+        _note("Quarter-note", 400, 0.9),
     ]
 
 
@@ -60,6 +60,9 @@ class RunOmrTests(TestCase):
         result = run_omr(_real_jpeg_bytes())
         self.assertEqual(result["failed_measures"], [2])
         self.assertLess(result["confidence_map"][2], 0.6)
+        self.assertIn("failed_regions", result)
+        self.assertEqual(len(result["failed_regions"]), 1)
+        self.assertEqual(result["failed_regions"][0]["measure"], 2)
         # The Active Learning upload thread was started (fire-and-forget).
         mock_thread.assert_called_once()
         mock_thread.return_value.start.assert_called_once()
