@@ -1,5 +1,19 @@
 # Pruebas
 
+## Evidencia del MVP 3 (P07 Run 3, 2026-12-02)
+
+| Suite | Pruebas | Cubre |
+|---|---|---|
+| `scores/tests_image_recognition.py` | 27 | HU22 (reconocimiento y conversión a ABC) y HU23 (reportes) |
+| `scores/tests_recognize_instrument.py` | 28 | HU26 y HU27 (instrumento y metadatos, PDF, tiempos de espera) |
+| `scores/tests_preprocessing.py` | 8 | HU28 (incluida la inclinación de −10°) |
+| `scores/tests_omr.py` | 11 | HU22 camino OMR y HU29 (compases dudosos, regiones, varios pentagramas) |
+| `scores/tests_publish_recognized.py` | 4 | HU25 (publicar lo reconocido) |
+
+- `manage.py test accounts scores voice` (SQLite): **253 pruebas, 0 fallos, 2 omitidas** (solo PostgreSQL). Antes de P07 había 3 fallos (agrupación de compases y enderezado), corregidos en la causa raíz.
+- Las pruebas automáticas usan proveedores simulados. Prueba real en producción (<https://notara-production-5708f232.up.railway.app>) con partituras sintéticas de `demo/partituras/`: HU22 8/8 compases en la imagen limpia, foto torcida rechazada con mensaje claro, OMR con compases dudosos y Gemini con instrumento y título correctos.
+- Pendiente: corpus de fotos reales, cámara de celular y recuadros de HU29 en un navegador automatizado.
+
 ## Evidencia local más reciente (P07 Run 2, 2026-11-11)
 
 | Capa | Comando | Entorno | Resultado |

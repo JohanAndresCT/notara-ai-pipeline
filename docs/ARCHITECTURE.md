@@ -51,6 +51,20 @@ En desarrollo, Vite sirve la SPA y hace proxy de `/api` al servidor de Django.
 - HU20/CR-005 genera reproducción instrumental/MP3 en el navegador; los instrumentos DDSP obtienen sus modelos del host documentado y cuentan con fallback Tone.js.
 - La reproducción instrumental, el uso del modelo de instrumento, la composición de solfeo MP3 y la lectura del archivo `.abc` ocurren en el navegador.
 
+## Reconocimiento de partituras (MVP 3)
+
+Sigue el pipeline conceptual del curso: **Procesamiento → OMR + OCR → Interpretación**.
+
+| Etapa | Componente | Historias |
+|---|---|---|
+| Procesamiento | `scores/preprocessing.py` (OpenCV: grises, binarizado, enderezado, ruido, recorte de bordes) | HU28 |
+| OMR | `scores/image_recognition.py` + `note_analysis.py` (Roboflow notas y pentagramas; OpenCV para altura y duración); alternativa `scores/omr.py` (`music-score-detail/8`) | HU22, HU29 |
+| OCR / visión + texto | `scores/instrument_recognition.py` (Gemini Vision: instrumento, título, compositor, compás, clave, tempo) | HU26, HU27 |
+| Interpretación | `abc_builder.py` (ABC), `failed_measures` y `failed_regions` (incertidumbre) | HU22, HU29 |
+| Reportes | `scores/recognition_reports.py` (guardado privado solo si el usuario reporta) | HU23 |
+
+En el frontend: `ScoreImageImporter`, `InstrumentRecognizer`, `ScoreScanner` (recuadros en canvas) y `ScoreRecognitionReport`. Las claves de Roboflow y Gemini solo existen en el servidor y las imágenes se procesan en memoria. La imagen Docker incluye `libgl1`, `libglib2.0-0` y `poppler-utils` para OpenCV y PDF.
+
 ## Decisiones visibles en el código
 
 - Mismo origen para SPA y API, sin CORS (Nginx unifica ambos).

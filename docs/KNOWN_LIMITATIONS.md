@@ -2,6 +2,20 @@
 
 Este documento separa el alcance MVP 2 canónico, funcionalidades implementadas en el código bajo cambios pendientes y verificaciones no realizadas. Los elementos MVP 1 se conservan; las capacidades de voz/audio y archivo aprobadas para MVP 2 no se describen como fuera de alcance.
 
+## MVP 3: limitaciones y fuera de alcance
+
+**Fuera del alcance (curso):** sustituir software profesional de notación; garantizar un reconocimiento completamente preciso; obras orquestales complejas o documentos extensos de varias páginas; eliminar la revisión del usuario; herramientas avanzadas de composición.
+
+| Limitación | Efecto |
+|---|---|
+| Precisión no medida con fotos reales | Solo hay pruebas con partituras sintéticas; el OMR alternativo marca muchos compases como dudosos |
+| HU24 sin implementar | No hay avisos de calidad antes de reconocer (Q-036) |
+| HU27 sin tonalidad | El curso la pide; hoy se extraen título, compositor, compás, clave y tempo |
+| HU23 sin vista lado a lado | La foto solo se ve antes de confirmar (y con recuadros en el camino OMR) |
+| HU28 sin recorte de fondo; preprocesado solo en el camino OMR | Fotos con fondo o inclinadas fallan en el camino principal de HU22 |
+| Reconocimiento limitado | Clave de sol, `K:C`, sin armaduras, alteraciones ni polifonía |
+| Despliegue por CLI de Railway | No pasó por el filtro de CI; cuenta en periodo de prueba |
+
 ## Alcance no incluido en el backlog canónico de MVP 2
 
 | Elemento | Estado |

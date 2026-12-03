@@ -35,7 +35,7 @@ Se leen desde el entorno o desde un archivo `.env` en la raíz del repositorio. 
 | `ROBOFLOW_API_KEY` | Clave de Roboflow para el backend | Secreto opcional; solo se lee en Django y nunca debe ir en el frontend, Git o logs |
 | `ROBOFLOW_NOTES_MODEL_ID`, `ROBOFLOW_STAVES_MODEL_ID` | Modelos Roboflow Serverless para notas y pentagramas | `sheet-music-player/13` y `sheet-music-9gkme/3`; se pueden sobrescribir |
 | `ROBOFLOW_DEBUG_JSON_DIR` | Carpeta privada para snapshots JSON de las dos respuestas y la lista combinada | Opcional; local: `var/roboflow-debug`; vacía desactiva los archivos |
-| `POPPLER_PATH` | Ruta a Poppler para convertir PDF a JPEG (HU27, `pdf2image`) | Opcional; necesario en Windows si Poppler no está en el `PATH` |
+| `POPPLER_PATH` | Ruta a Poppler para convertir PDF a JPEG (HU26, `pdf2image`) | Opcional; necesario en Windows si Poppler no está en el `PATH` |
 | `ROBOFLOW_MODEL_ID`, `ROBOFLOW_TIMEOUT_SECONDS`, `ROBOFLOW_ACTIVE_LEARNING_URL` | Endpoint OMR alternativo `/api/v1/scores/omr/` (HU30) | Opcional; comparte `ROBOFLOW_API_KEY` |
 | `SCORE_RECOGNITION_REPORTS_DIR` | Carpeta privada para reportes optativos de reconocimiento | Por defecto `var/score-recognition-reports`; no se envían a ningún modelo |
 | `STT_DAILY_LIMIT` | Intentos STT admitidos por usuario y día UTC | Por defecto 30 |

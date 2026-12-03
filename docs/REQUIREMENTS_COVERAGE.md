@@ -64,3 +64,21 @@ La fecha indicada para la recepción de la confirmación (2026-11-11) no se pres
 ## Resultados de prueba vigentes
 
 Backend: 175 pruebas en SQLite (173 pasaron, 2 omitidas por ser exclusivas de PostgreSQL) y 175/175 en PostgreSQL 16, Python 3.13.14; `tsc` y `vite build` pasan; Playwright 9/9 (6 MVP 1 + 3 MVP 2). Ejecución P07 Run 2 del 2026-11-11. Más detalle en [TESTING.md](./TESTING.md).
+
+## Historias del MVP 3 (US-022–US-029, EPIC-008)
+
+Fuente del alcance: presentación del curso *Proyecto Integrador II · MVP 3* (8 historias).
+
+| HU | Historia | Estado | Evidencia |
+|---|---|---|---|
+| HU22 | Foto → borrador | Implementada | `tests_image_recognition.py`, `tests_omr.py`; prueba real en producción |
+| HU23 | Revisión y corrección | Parcial (falta vista foto/resultado lado a lado, AC-137) | reportes en `tests_image_recognition.py` |
+| HU24 | Calidad de captura | Pendiente (Q-036) | — |
+| HU25 | Publicación | Implementada | `tests_publish_recognized.py` |
+| HU26 | Sugerir instrumento | Implementada | `tests_recognize_instrument.py` |
+| HU27 | Extraer metadatos | Parcial (falta tonalidad, AC-135) | `tests_recognize_instrument.py` |
+| HU28 | Preparar la imagen | Parcial (falta detección de página / recorte de fondo, AC-136) | `tests_preprocessing.py` |
+| HU29 | Localizar incertidumbre | Implementada | `tests_omr.py` |
+
+Durante el desarrollo se usó una numeración de trabajo («HU27»–«HU31»); la equivalencia está en `ai-pipeline/outputs/00_context/SPRINT_3_BACKLOG_INPUT.md` §4.
+
